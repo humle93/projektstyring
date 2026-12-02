@@ -34,10 +34,10 @@ flowchart LR
 
 | Komponent | Ansvar | Teknologi |
 |---|---|---|
-| `frontend/index.html` | Dashboard, login, opgavetavle, live timere | Tailwind (CDN), vanilla JS |
+| `frontend/index.html` | Dashboard, login, opgavetavle, live timere, tidslog og rapporter | Tailwind (lokalt bygget i `frontend/tailwind.css`), vanilla JS |
 | `backend/app/main.py` | REST-API, forretningslogik, statistik | FastAPI, Pydantic |
 | `backend/app/auth.py` | Passwords (PBKDF2) og sessioner | stdlib `hashlib`, `secrets` |
-| `backend/app/db.py` | Skema og forbindelser | `sqlite3`, WAL |
+| `backend/app/db.py` | Skema, migreringer og forbindelser | `sqlite3`, WAL |
 | `android/` | Mobil klient mod samme API | Kotlin, Compose, `HttpURLConnection` |
 | `scripts/sync.sh` | Backup/synkronisering til Drive | rclone |
 | `.github/workflows/` | Tests og app-builds | GitHub Actions |
@@ -92,6 +92,14 @@ erDiagram
 Alt ejerskab er scoped til `user_id`: hver forespørgsel på projekter, opgaver og tidslogs filtrerer
 på den indloggede bruger, så to konti ikke kan se hinandens data.
 
+### Skema og migreringer
+
+`SCHEMA` opretter de tabeller, der altid findes, og `MIGRATIONS` indeholder nummererede ændringer,
+der køres **én gang** pr. database. Hver kørsel registreres i `schema_migrations` (version, navn,
+tidspunkt), så en gammel database opgraderes uden at miste rækker, og gentagne opstarter ikke gør
+noget. `GET /api/health` viser `schema_version`. En ny ændring tilføjes som en ny funktion med
+`@migration(<næste nummer>, "kort navn")` — den må ikke ændre tidligere migreringer.
+
 ## 3. Autentificering og sessioner
 
 1. Første besøg: `GET /api/auth/setup` returnerer `needs_setup: true`, og dashboardet viser "Opret konto".
@@ -111,6 +119,9 @@ på den indloggede bruger, så to konti ikke kan se hinandens data.
 - Start på en opgave i `todo` flytter den til `doing`.
 - Stop sætter `stopped_at`; varighed beregnes som forskel mellem de to tidsstempler, så en genstartet
   klient ikke mister tid.
+- En glemt timer rettes bagefter med `POST /api/timelogs` (ny, afsluttet række) eller
+  `PATCH /api/timelogs/{id}` (ret start/slut/note). Begge normaliserer til UTC og afviser et
+  omvendt interval.
 
 ## 5. Synkronisering og backup (Fase 1)
 

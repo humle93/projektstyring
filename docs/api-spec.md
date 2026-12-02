@@ -26,7 +26,8 @@ Interaktiv dokumentation: `/docs` (Swagger UI) og `/redoc`. OpenAPI-skema: `/ope
 ## System
 
 ### `GET /api/health`
-Uden auth. → `{"ok": true, "time": "..."}`
+Uden auth. → `{"ok": true, "time": "...", "schema_version": 1}` — `schema_version` er højeste
+kørte migrering.
 
 ## Auth
 
@@ -113,7 +114,35 @@ Stopper automatisk en eventuel forrige timer. Flytter opgaven fra `todo` til `do
 → liste, nyeste først (max 500). Hvert element har `project_name`, `project_color`, `task_title`
 og `seconds` (beregnet varighed, også for en kørende timer).
 
+### `POST /api/timelogs` → 201
+Tilføj en afsluttet tidsregistrering manuelt (fx en timer, der blev glemt at starte).
+```json
+{"project_id": 1, "task_id": 7, "started_at": "2026-12-01T09:00:00+00:00",
+ "stopped_at": "2026-12-01T10:30:00+00:00", "note": "glemt timer"}
+```
+Tider er ISO 8601 og gemmes i UTC; `stopped_at` skal være efter `started_at` (ellers `400`),
+og `task_id` skal høre til projektet (`400`). → logobjekt med `seconds`.
+
+### `PATCH /api/timelogs/{log_id}`
+Ret `started_at`, `stopped_at`, `note` eller `task_id`. Felter, der ikke sendes, bevares;
+`updated_at` sættes. Omvendt interval → `400`. → logobjekt med `seconds`.
+
 ### `DELETE /api/timelogs/{log_id}` → 204
+
+## Rapporter
+
+### `GET /api/reports/hours?period=week|month&project_id=1`
+Timer pr. projekt pr. periode. `week` grupperer fra mandag (`period` er datoen, fx `2026-11-30`),
+`month` giver `2026-11`. Kørende timere tælles med til nu.
+```json
+{"period": "week", "rows": [
+  {"project_id": 1, "project_name": "Steamgears", "project_color": "#6366f1",
+   "period": "2026-11-30", "seconds": 12600, "hours": 3.5}]}
+```
+
+### `GET /api/reports/hours.csv?period=week|month`
+Samme rækker som CSV (`projekt,periode,timer,sekunder`) med
+`Content-Disposition: attachment; filename="projektstyring-timer-<period>.csv"`.
 
 ## Statistik
 
