@@ -1,8 +1,13 @@
 # Roadmap — Projektstyring
 
-Baseret på *Projektstyring Masterplan* (Google Drive → Projektstyring). Opdateret 16. nov. 2026.
+Baseret på *Projektstyring Masterplan* (Google Drive → Projektstyring). Opdateret 2. dec. 2026 (v0.2.0).
 
 ✅ færdig · 🟡 i gang / klar til test · ⬜ ikke startet
+
+**v0.2.0 (2. dec. 2026):** de fire sidste kodeopgaver i Fase 3 er bygget og testet — manuel
+tidslog, rapporter med CSV, lokalt bygget Tailwind og en migreringsmekanisme. Hele
+testsuiten er grøn (`cd backend && python -m pytest -q`). Det, der stadig står åbent,
+kræver telefonen, rclone-adgang eller et valg om branch-beskyttelse.
 
 ## Fase 1 — Rclone & Google Drive
 | | Opgave | Status |
@@ -33,9 +38,9 @@ Baseret på *Projektstyring Masterplan* (Google Drive → Projektstyring). Opdat
 | Live projekt-timere (én aktiv ad gangen, korrigeret for serverens ur) | 🟡 |
 | Login, førstegangsopsætning, sessioner | 🟡 |
 | Opgavetavle (at gøre / i gang / færdig) og tidslog | 🟡 |
-| Rediger/tilføj tidslog manuelt (glemt at starte timer) | ⬜ |
-| Rapporter: timer pr. projekt pr. uge/måned, CSV-eksport | ⬜ |
-| Tailwind bygget lokalt i stedet for CDN (virker offline) | ⬜ |
+| Rediger/tilføj tidslog manuelt (glemt at starte timer) | ✅ `POST`/`PATCH /api/timelogs`, »+ Tilføj tid« og »Ret« i dashboardet · 9 tests i `backend/tests/test_timelogs.py` |
+| Rapporter: timer pr. projekt pr. uge/måned, CSV-eksport | ✅ `/api/reports/hours?period=week|month` og `/api/reports/hours.csv`, tabel under projektet · 6 tests i `backend/tests/test_reports.py` |
+| Tailwind bygget lokalt i stedet for CDN (virker offline) | ✅ `frontend/tailwind.css` bygges med `npm run build:css` og serveres af appen; ingen CDN-reference · 3 tests i `backend/tests/test_frontend.py` |
 
 ### 3.2 Backend
 | Opgave | Status |
@@ -47,7 +52,7 @@ Baseret på *Projektstyring Masterplan* (Google Drive → Projektstyring). Opdat
 | Kørsel i Termux (`run.sh`, `termux-wake-lock`) | 🟡 skal testes på telefonen |
 | Autostart ved boot (Termux:Boot) | ⬜ |
 | Adgang udefra (Tailscale e.l.) uden at åbne porte | ⬜ |
-| Simpel migrations-mekanisme til skemaændringer | ⬜ |
+| Simpel migrations-mekanisme til skemaændringer | ✅ `schema_migrations` + `MIGRATIONS` i `backend/app/db.py`, køres ved opstart · 3 tests i `backend/tests/test_migrations.py` |
 
 ### 3.3 SocialPilot Android-app
 | Opgave | Status |

@@ -51,7 +51,15 @@ Første besøg opretter administrator-kontoen; derefter er registrering lukket (
 | `PS_DB_PATH` | `backend/projektstyring.db` | SQLite-fil — læg den UDEN for den synkroniserede mappe; synk kun backup-kopier |
 | `PS_SESSION_DAYS` | `30` | Login-varighed |
 | `PS_CORS_ORIGINS` | tom | Kommasepareret, hvis frontend hostes andetsteds |
+| `PS_DB_PATH` (migreringer) | — | Skemaet opgraderes automatisk ved opstart; `schema_migrations` viser versionen |
 | `HOST` / `PORT` | `0.0.0.0` / `8000` | |
+
+Dashboardet bruger et **lokalt bygget** Tailwind (`frontend/tailwind.css`), så det virker uden
+internet. Den byggede fil ligger i repoet; skal du bruge nye klasser i `index.html`, så kør:
+
+```bash
+cd frontend && npm install && npm run build:css
+```
 
 API-dokumentation: `http://<server>:8000/docs`. Tests: `cd backend && python -m pytest`.
 
