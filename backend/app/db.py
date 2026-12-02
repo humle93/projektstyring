@@ -1,7 +1,13 @@
-"""SQLite-lag uden ORM — holder afhængigheder små, så det kører i Termux."""
+"""SQLite-lag uden ORM — holder afhængigheder små, så det kører i Termux.
+
+Skemaet oprettes af ``SCHEMA``, og ændringer bagefter køres som nummererede migreringer i
+``MIGRATIONS``. Hver migrering køres kun én gang pr. database og registreres i
+``schema_migrations``, så en gammel database kan opgraderes uden at miste data.
+"""
 import os
 import sqlite3
 from contextlib import contextmanager
+from typing import Callable
 
 DB_PATH = os.environ.get("PS_DB_PATH", os.path.join(os.path.dirname(__file__), "..", "projektstyring.db"))
 
@@ -43,11 +49,32 @@ CREATE TABLE IF NOT EXISTS time_logs (
     task_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
     started_at TEXT NOT NULL,
     stopped_at TEXT,
-    note TEXT DEFAULT ''
+    note TEXT DEFAULT '',
+    updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id);
 CREATE INDEX IF NOT EXISTS idx_logs_user ON time_logs(user_id, stopped_at);
+CREATE INDEX IF NOT EXISTS idx_logs_project_started ON time_logs(project_id, started_at);
 """
+
+MIGRATIONS: list[tuple[int, str, Callable]] = []
+
+
+def migration(version: int, name: str):
+    """Registrér en migrering. Funktionen får en åben forbindelse og kører i samme transaktion."""
+    def wrap(fn: Callable) -> Callable:
+        MIGRATIONS.append((version, name, fn))
+        return fn
+    return wrap
+
+
+@migration(1, "time_logs.updated_at")
+def _time_logs_updated_at(conn: sqlite3.Connection) -> None:
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(time_logs)")}
+    if "updated_at" not in columns:
+        conn.execute("ALTER TABLE time_logs ADD COLUMN updated_at TEXT")
+    # Retttede rækker får et tidsstempel, så en redigering kan ses.
+    conn.execute("UPDATE time_logs SET updated_at = COALESCE(updated_at, stopped_at, started_at)")
 
 
 def connect() -> sqlite3.Connection:
@@ -68,6 +95,37 @@ def get_conn():
         conn.close()
 
 
+def migrate(conn: sqlite3.Connection) -> list[int]:
+    """Kør de migreringer, databasen endnu ikke har set. Returnerer de kørte versioner."""
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+            version INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            applied_at TEXT DEFAULT (datetime('now'))
+        );
+    """)
+    done = {row["version"] for row in conn.execute("SELECT version FROM schema_migrations")}
+    applied: list[int] = []
+    for version, name, fn in sorted(MIGRATIONS, key=lambda m: m[0]):
+        if version in done:
+            continue
+        fn(conn)
+        conn.execute("INSERT INTO schema_migrations(version, name) VALUES (?,?)", (version, name))
+        applied.append(version)
+    return applied
+
+
+def schema_version() -> int:
+    """Højeste migrering, databasen har kørt. 0 hvis databasen er tom eller fra før migreringer."""
+    with get_conn() as conn:
+        try:
+            row = conn.execute("SELECT MAX(version) AS version FROM schema_migrations").fetchone()
+        except sqlite3.OperationalError:
+            return 0
+    return int(row["version"] or 0)
+
+
 def init_db() -> None:
     with get_conn() as conn:
         conn.executescript(SCHEMA)
+        migrate(conn)
