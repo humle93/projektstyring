@@ -1,18 +1,20 @@
 """Projektstyring API — FastAPI + SQLite. Kører på PC, server eller Termux."""
+import csv
+import io
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .auth import CurrentUser, create_session, delete_session, hash_password, verify_password
-from .db import get_conn, init_db
+from .db import get_conn, init_db, schema_version
 
-app = FastAPI(title="Projektstyring API", version="0.1.0")
+app = FastAPI(title="Projektstyring API", version="0.2.0")
 
 origins = [o for o in os.environ.get("PS_CORS_ORIGINS", "").split(",") if o]
 if origins:
@@ -69,6 +71,22 @@ class TimerStart(BaseModel):
     note: str = ""
 
 
+class TimeLogIn(BaseModel):
+    """En manuel tidsregistrering — fx en timer, der blev glemt at starte."""
+    project_id: int
+    task_id: Optional[int] = None
+    started_at: str
+    stopped_at: str
+    note: str = ""
+
+
+class TimeLogPatch(BaseModel):
+    task_id: Optional[int] = None
+    started_at: Optional[str] = None
+    stopped_at: Optional[str] = None
+    note: Optional[str] = None
+
+
 # ---------- Hjælpere ----------
 def own_project(conn, project_id: int, user_id: int) -> dict:
     row = conn.execute("SELECT * FROM projects WHERE id=? AND owner_id=?", (project_id, user_id)).fetchone()
@@ -87,10 +105,51 @@ def own_task(conn, task_id: int, user_id: int) -> dict:
     return dict(row)
 
 
+def own_log(conn, log_id: int, user_id: int) -> dict:
+    row = conn.execute(
+        """SELECT l.*, p.name AS project_name, p.color AS project_color, t.title AS task_title
+           FROM time_logs l JOIN projects p ON p.id=l.project_id LEFT JOIN tasks t ON t.id=l.task_id
+           WHERE l.id=? AND l.user_id=?""",
+        (log_id, user_id)).fetchone()
+    if not row:
+        raise HTTPException(404, "Tidslog ikke fundet")
+    return dict(row)
+
+
+def parse_ts(value: str, field: str) -> str:
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        raise HTTPException(400, f"{field} skal være en ISO 8601-dato")
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def checked_interval(started_at: str, stopped_at: str) -> tuple[str, str]:
+    start = parse_ts(started_at, "started_at")
+    stop = parse_ts(stopped_at, "stopped_at")
+    if stop < start:
+        raise HTTPException(400, "stopped_at kan ikke ligge før started_at")
+    return start, stop
+
+
+def log_seconds(log: dict) -> int:
+    start = datetime.fromisoformat(log["started_at"])
+    end = datetime.fromisoformat(log["stopped_at"]) if log["stopped_at"] else datetime.now(timezone.utc)
+    return max(0, int((end - start).total_seconds()))
+
+
+def log_with_seconds(conn, log_id: int, user_id: int) -> dict:
+    log = own_log(conn, log_id, user_id)
+    log["seconds"] = log_seconds(log)
+    return log
+
+
 # ---------- System ----------
 @app.get("/api/health")
 def health():
-    return {"ok": True, "time": now_iso()}
+    return {"ok": True, "time": now_iso(), "schema_version": schema_version()}
 
 
 # ---------- Auth ----------
@@ -276,6 +335,91 @@ def delete_timelog(log_id: int, user=CurrentUser):
         cur = conn.execute("DELETE FROM time_logs WHERE id=? AND user_id=?", (log_id, user["id"]))
         if cur.rowcount == 0:
             raise HTTPException(404, "Tidslog ikke fundet")
+
+
+@app.post("/api/timelogs", status_code=201)
+def create_timelog(body: TimeLogIn, user=CurrentUser):
+    """Tilføj en afsluttet tidsregistrering manuelt."""
+    start, stop = checked_interval(body.started_at, body.stopped_at)
+    with get_conn() as conn:
+        own_project(conn, body.project_id, user["id"])
+        if body.task_id is not None:
+            task = own_task(conn, body.task_id, user["id"])
+            if task["project_id"] != body.project_id:
+                raise HTTPException(400, "Opgaven hører ikke til projektet")
+        cur = conn.execute(
+            "INSERT INTO time_logs(user_id,project_id,task_id,started_at,stopped_at,note,updated_at)"
+            " VALUES (?,?,?,?,?,?,?)",
+            (user["id"], body.project_id, body.task_id, start, stop, body.note, now_iso()))
+        return log_with_seconds(conn, cur.lastrowid, user["id"])
+
+
+@app.patch("/api/timelogs/{log_id}")
+def update_timelog(log_id: int, body: TimeLogPatch, user=CurrentUser):
+    """Ret en tidsregistrering — fx et forkert start- eller sluttidspunkt."""
+    data = body.model_dump(exclude_none=True)
+    with get_conn() as conn:
+        log = own_log(conn, log_id, user["id"])
+        if data.get("task_id") is not None:
+            task = own_task(conn, data["task_id"], user["id"])
+            if task["project_id"] != log["project_id"]:
+                raise HTTPException(400, "Opgaven hører ikke til projektet")
+        start = parse_ts(data["started_at"], "started_at") if "started_at" in data else log["started_at"]
+        stop = parse_ts(data["stopped_at"], "stopped_at") if "stopped_at" in data else log["stopped_at"]
+        if stop and stop < start:
+            raise HTTPException(400, "stopped_at kan ikke ligge før started_at")
+        if data:
+            data["started_at"] = start
+            if stop:
+                data["stopped_at"] = stop
+            sets = ", ".join(f"{k}=?" for k in data)
+            conn.execute(f"UPDATE time_logs SET {sets}, updated_at=? WHERE id=?",
+                         (*data.values(), now_iso(), log_id))
+        return log_with_seconds(conn, log_id, user["id"])
+
+
+def report_period_sql(period: str) -> str:
+    if period == "month":
+        return "strftime('%Y-%m', l.started_at)"
+    return "date(l.started_at, 'weekday 0', '-6 days')"  # mandag i ugen
+
+
+def hours_rows(period: str, project_id: Optional[int], user_id: int) -> list[dict]:
+    q = f"""SELECT l.project_id, p.name AS project_name, p.color AS project_color,
+                   {report_period_sql(period)} AS period,
+                   SUM(MAX(0, strftime('%s', COALESCE(l.stopped_at, ?)) - strftime('%s', l.started_at))) AS seconds
+            FROM time_logs l JOIN projects p ON p.id=l.project_id
+            WHERE l.user_id=?"""
+    params: list = [now_iso(), user_id]
+    if project_id is not None:
+        q += " AND l.project_id=?"
+        params.append(project_id)
+    q += " GROUP BY l.project_id, period ORDER BY period DESC, p.name COLLATE NOCASE"
+    with get_conn() as conn:
+        out = rows(conn.execute(q, params))
+    for row in out:
+        row["seconds"] = int(row["seconds"] or 0)
+        row["hours"] = round(row["seconds"] / 3600, 2)
+    return out
+
+
+@app.get("/api/reports/hours")
+def hours_report(period: Literal["week", "month"] = "week", project_id: Optional[int] = None, user=CurrentUser):
+    """Timer pr. projekt pr. uge (mandag) eller pr. måned."""
+    return {"period": period, "rows": hours_rows(period, project_id, user["id"])}
+
+
+@app.get("/api/reports/hours.csv")
+def hours_report_csv(period: Literal["week", "month"] = "week", project_id: Optional[int] = None, user=CurrentUser):
+    """Samme tal som /api/reports/hours, som CSV til regneark."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["projekt", "periode", "timer", "sekunder"])
+    for row in hours_rows(period, project_id, user["id"]):
+        writer.writerow([row["project_name"], row["period"], f"{row['hours']:.2f}", row["seconds"]])
+    filename = f"projektstyring-timer-{period}.csv"
+    return Response(content=buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename=\"{filename}\"'})
 
 
 @app.get("/api/stats/summary")
