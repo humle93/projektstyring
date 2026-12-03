@@ -1,13 +1,14 @@
 # Roadmap — Projektstyring
 
-Baseret på *Projektstyring Masterplan* (Google Drive → Projektstyring). Opdateret 2. dec. 2026 (v0.2.0).
+Baseret på *Projektstyring Masterplan* (Google Drive → Projektstyring). Opdateret 3. dec. 2026 (v0.2.0).
 
 ✅ færdig · 🟡 i gang / klar til test · ⬜ ikke startet
 
 **v0.2.0 (2. dec. 2026):** de fire sidste kodeopgaver i Fase 3 er bygget og testet — manuel
 tidslog, rapporter med CSV, lokalt bygget Tailwind og en migreringsmekanisme. Hele
 testsuiten er grøn (`cd backend && python -m pytest -q`). Det, der stadig står åbent,
-kræver telefonen, rclone-adgang eller et valg om branch-beskyttelse.
+kræver telefonen, rclone-adgang eller et valg om branch-beskyttelse. Den daglige SQLite-backup
+(1.4) er bygget og testet i denne omgang.
 
 ## Fase 1 — Rclone & Google Drive
 | | Opgave | Status |
@@ -18,7 +19,7 @@ kræver telefonen, rclone-adgang eller et valg om branch-beskyttelse.
 | 1.2 | Manuel test af `check`, `push`, `pull`, `DRY_RUN` og fejlsti | 🟡 testet med rclone 1.76 mod lokal remote — Google-auth mangler stadig |
 | 1.2 | `pull` gemmer slettede/overskrevne lokale filer i `local-trash/` | ✅ |
 | 1.3 | Automatisk kørsel (cron / Termux `crond`) | ⬜ |
-| 1.4 | Daglig backup-kopi af SQLite (`sqlite3 db ".backup ..."`) ind i den synkroniserede mappe — aldrig den levende db-fil | ⬜ |
+| 1.4 | Daglig backup-kopi af SQLite (`sqlite3 db ".backup ..."`) ind i den synkroniserede mappe — aldrig den levende db-fil | ✅ `backend/app/backup.py` + `scripts/backup.sh` (SQLite backup-API, atomisk, 14 dages retention) · 9 tests i `backend/tests/test_backup.py` |
 
 ## Fase 2 — GitHub Repository
 | | Opgave | Status |
