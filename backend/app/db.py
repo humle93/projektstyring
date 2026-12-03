@@ -77,6 +77,37 @@ def _time_logs_updated_at(conn: sqlite3.Connection) -> None:
     conn.execute("UPDATE time_logs SET updated_at = COALESCE(updated_at, stopped_at, started_at)")
 
 
+@migration(2, "time_logs.one_active_timer_per_user")
+def _one_active_timer_per_user(conn: sqlite3.Connection) -> None:
+    """Højst én åben tidslog pr. bruger — håndhævet af databasen, ikke kun af appen.
+
+    Gamle databaser kan have flere åbne rækker (fx efter to samtidige start-kald).
+    De ældste lukkes på deres egen starttid, så varigheden bliver nul og ingen
+    registreringer går tabt, før invarianten håndhæves.
+    """
+    conn.execute("""
+        UPDATE time_logs SET stopped_at = started_at
+        WHERE stopped_at IS NULL
+          AND id NOT IN (SELECT MAX(id) FROM time_logs WHERE stopped_at IS NULL GROUP BY user_id)
+    """)
+    # Starter man en ny timer, lukkes den forrige automatisk — også hvis rækken
+    # indsættes uden om API'et.
+    conn.execute("""
+        CREATE TRIGGER IF NOT EXISTS stop_previous_timer
+        BEFORE INSERT ON time_logs
+        WHEN NEW.stopped_at IS NULL
+        BEGIN
+            UPDATE time_logs SET stopped_at = NEW.started_at
+            WHERE user_id = NEW.user_id AND stopped_at IS NULL;
+        END
+    """)
+    # Sidste værn: databasen afviser to åbne rækker for samme bruger.
+    conn.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS uniq_active_timer_per_user
+        ON time_logs(user_id) WHERE stopped_at IS NULL
+    """)
+
+
 def connect() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
