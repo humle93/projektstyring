@@ -26,7 +26,7 @@ Interaktiv dokumentation: `/docs` (Swagger UI) og `/redoc`. OpenAPI-skema: `/ope
 ## System
 
 ### `GET /api/health`
-Uden auth. → `{"ok": true, "time": "...", "schema_version": 1}` — `schema_version` er højeste
+Uden auth. → `{"ok": true, "time": "...", "schema_version": 2}` — `schema_version` er højeste
 kørte migrering.
 
 ## Auth
@@ -104,7 +104,8 @@ Sletter projektet med tilhørende opgaver og tidslogs (foreign keys).
 ```json
 {"project_id": 1, "task_id": 7, "note": ""}
 ```
-Stopper automatisk en eventuel forrige timer. Flytter opgaven fra `todo` til `doing`.
+Stopper automatisk en eventuel forrige timer — håndhævet i databasen, så to samtidige kald ikke
+kan efterlade to åbne timere. Flytter opgaven fra `todo` til `doing`.
 → samme svar som `GET /api/timers/active`. Opgave fra andet projekt → `400`.
 
 ### `POST /api/timers/stop`
