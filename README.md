@@ -28,6 +28,24 @@ Automatisk hver time (cron / Termux `crond`):
 0 * * * * /sti/til/projektstyring/scripts/sync.sh push
 ```
 
+### Daglig SQLite-backup
+
+Den levende database må ikke synkroniseres (WAL-filen er ikke konsistent under skrivning).
+`scripts/backup.sh` tager i stedet en konsistent kopi med SQLites backup-API og lægger den i
+`$LOCAL_DIR/backups/projektstyring-<dato>.db` (standard `~/Projektstyring/backups`), som næste
+`push` sender til Drive. Der gemmes 14 dage (`PS_BACKUP_KEEP`), kopien skrives atomisk, og andre
+filer i mappen røres ikke.
+
+```bash
+./scripts/backup.sh                       # PS_DB_PATH -> ~/Projektstyring/backups
+./scripts/backup.sh --db STI --dest MAPPE --keep 7
+```
+
+Dagligt kl. 03:15, efterfulgt af sync:
+```
+15 3 * * * /sti/til/projektstyring/scripts/backup.sh && /sti/til/projektstyring/scripts/sync.sh push
+```
+
 ## 2. Backend + dashboard
 
 ```bash
