@@ -36,7 +36,7 @@ def test_backup_is_valid_sqlite_copy_with_data_and_schema(tmp_path):
     try:
         assert copy.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         assert copy.execute("SELECT username FROM users").fetchall() == [("henning",)]
-        assert copy.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 1
+        assert copy.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == len(db.MIGRATIONS)
     finally:
         copy.close()
 
