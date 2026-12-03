@@ -114,6 +114,9 @@ noget. `GET /api/health` viser `schema_version`. En ny ændring tilføjes som en
 ## 4. Timer-flow
 
 - Der kan kun være én aktiv timer pr. bruger. Start af en ny timer stopper automatisk den forrige.
+- Invarianten håndhæves også i databasen: migrering 2 opretter triggeren `stop_previous_timer`
+  (lukker den forrige åbne række ved INSERT) og det unikke delvise indeks
+  `uniq_active_timer_per_user`, så to samtidige kald ikke kan efterlade to åbne timere.
 - `started_at` sættes af serveren; klienten korrigerer for ur-forskel via `server_time` i svaret, så
   nedtællingen er ens på web og telefon.
 - Start på en opgave i `todo` flytter den til `doing`.
