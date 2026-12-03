@@ -6,7 +6,7 @@
 #   ./scripts/backup.sh --db STI --dest MAPPE --keep 7
 #
 # Den levende database kopieres aldrig som fil; SQLites backup-API tager en
-# konsistent kopi, ogsaa i WAL-tilstand. Koer `scripts/sync.sh push` bagefter.
+# konsistent kopi, også i WAL-tilstand. Kør `scripts/sync.sh push` bagefter.
 set -euo pipefail
 cd "$(dirname "$0")/../backend"
 exec "${PYTHON:-python3}" -m app.backup "$@"
