@@ -8,8 +8,8 @@ Baseret på *Projektstyring Masterplan* (Google Drive → Projektstyring). Opdat
 tidslog, rapporter med CSV, lokalt bygget Tailwind og en migreringsmekanisme. Hele
 testsuiten er grøn (`cd backend && python -m pytest -q`). Det, der stadig står åbent,
 kræver telefonen, rclone-adgang eller et valg om branch-beskyttelse. Den daglige SQLite-backup
-(1.4) er bygget og testet, live projekt-timere (3.1) håndhæves nu af databasen, og login/sessioner
-(3.1) er gennemtestet.
+(1.4) er bygget og testet, live projekt-timere (3.1) håndhæves nu af databasen, login/sessioner
+(3.1) er gennemtestet, og dashboardet er responsivt.
 
 ## Fase 1 — Rclone & Google Drive
 | | Opgave | Status |
@@ -36,13 +36,13 @@ kræver telefonen, rclone-adgang eller et valg om branch-beskyttelse. Den daglig
 ### 3.1 Frontend
 | Opgave | Status |
 |---|---|
-| Responsivt Tailwind-dashboard | 🟡 første version |
+| Responsivt Tailwind-dashboard | ✅ viewport-meta og breakpoints ved 640/768/1024 px: ét kolonneskema på telefon, sidepanel fra `md`, tre opgavekolonner fra `lg`, statskort på tablet; rapporttabellen scroller vandret i stedet for at klippe, og tidslog-, projekt- og formularrækker ombryder · `frontend/tailwind.css` regenereret med `npm run build:css` og dækker hver klasse i markup · 8 tests i `backend/tests/test_frontend.py` |
 | Live projekt-timere (én aktiv ad gangen, korrigeret for serverens ur) | ✅ `server_time` i timer-svarene + ur-korrektion i dashboardet; højst én åben tidslog pr. bruger håndhæves af databasen (trigger + unikt indeks, migrering 2) · 5 tests i `backend/tests/test_active_timer.py` |
 | Login, førstegangsopsætning, sessioner | ✅ `POST /api/auth/register`, `login` og `logout` samt `GET /api/auth/setup`/`me`; PBKDF2-SHA256 (260.000 iterationer), sessioner i `sessions` med udløb (`PS_SESSION_DAYS`), ukendt eller udløbet token → `401`, logout sletter rækken · 10 tests i `backend/tests/test_auth.py` |
 | Opgavetavle (at gøre / i gang / færdig) og tidslog | 🟡 |
 | Rediger/tilføj tidslog manuelt (glemt at starte timer) | ✅ `POST`/`PATCH /api/timelogs`, »+ Tilføj tid« og »Ret« i dashboardet · 9 tests i `backend/tests/test_timelogs.py` |
 | Rapporter: timer pr. projekt pr. uge/måned, CSV-eksport | ✅ `/api/reports/hours?period=week|month` og `/api/reports/hours.csv`, tabel under projektet · 6 tests i `backend/tests/test_reports.py` |
-| Tailwind bygget lokalt i stedet for CDN (virker offline) | ✅ `frontend/tailwind.css` bygges med `npm run build:css` og serveres af appen; ingen CDN-reference · 3 tests i `backend/tests/test_frontend.py` |
+| Tailwind bygget lokalt i stedet for CDN (virker offline) | ✅ `frontend/tailwind.css` bygges med `npm run build:css` og serveres af appen; ingen CDN-reference · 8 tests i `backend/tests/test_frontend.py` |
 
 ### 3.2 Backend
 | Opgave | Status |
