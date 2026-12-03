@@ -14,6 +14,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SYNC="$REPO_DIR/scripts/sync.sh"
 BACKUP="$REPO_DIR/scripts/backup.sh"
 TAG="# projektstyring"
+CRONTAB="${CRONTAB:-crontab}"
 
 mode="install"
 dry_run=0
@@ -37,7 +38,7 @@ if [[ "$REPO_DIR" == *" "* ]]; then
   exit 1
 fi
 
-if [[ "$dry_run" == "0" ]] && ! command -v crontab >/dev/null 2>&1; then
+if [[ "$dry_run" == "0" ]] && ! command -v "$CRONTAB" >/dev/null 2>&1; then
   cat >&2 <<'MSG'
 crontab blev ikke fundet — installer cron først:
   Termux:        pkg install cronie && crond
@@ -47,8 +48,8 @@ MSG
 fi
 
 current=""
-if command -v crontab >/dev/null 2>&1; then
-  current="$(crontab -l 2>/dev/null || true)"
+if command -v "$CRONTAB" >/dev/null 2>&1; then
+  current="$("$CRONTAB" -l 2>/dev/null || true)"
 fi
 
 # Behold alt, der ikke er vores egne linjer (og drop tomme linjer i halen)
@@ -71,7 +72,7 @@ if [[ "$dry_run" == "1" ]]; then
   exit 0
 fi
 
-printf '%s\n' "$new" | crontab -
+printf '%s\n' "$new" | "$CRONTAB" -
 
 if [[ "$mode" == "install" ]]; then
   printf 'Installeret i crontabben:\n  0 * * * *   %s push\n  15 3 * * *  %s && %s push\n' "$SYNC" "$BACKUP" "$SYNC"
