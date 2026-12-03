@@ -23,9 +23,21 @@ DRY_RUN=1 ./scripts/sync.sh push # se hvad der ville blive kopieret
 
 Stier sættes med `LOCAL_DIR` og `REMOTE`. `pull` spejler Drive, så lokale filer der ikke findes på Drive fjernes — de gemmes dog i `~/.local/state/projektstyring/local-trash/<tid>` og kan gendannes. Log: `~/.local/state/projektstyring/sync-<dato>.log`, seneste status i `last_status.json`. Scriptet venter og prøver igen med stigende pause ved afbrudt forbindelse og forhindrer dobbeltkørsel med en lås.
 
-Automatisk hver time (cron / Termux `crond`):
+### Automatisk kørsel (cron / Termux `crond`)
+
+```bash
+./scripts/install-cron.sh            # hver time: sync push; kl. 03:15: backup + sync push
+./scripts/install-cron.sh --dry-run  # vis hvad der ville blive installeret
+./scripts/install-cron.sh --remove   # fjern kun projektstyring-linjerne
+```
+
+Scriptet er idempotent, rører ikke andre cron-linjer og markerer sine egne med `# projektstyring`.
+I Termux kræver det `pkg install cronie` og en kørende `crond`; på Debian/Ubuntu `sudo apt install cron`.
+Vil du hellere skrive linjerne selv, er de:
+
 ```
 0 * * * * /sti/til/projektstyring/scripts/sync.sh push
+15 3 * * * /sti/til/projektstyring/scripts/backup.sh && /sti/til/projektstyring/scripts/sync.sh push
 ```
 
 ### Daglig SQLite-backup
@@ -39,11 +51,6 @@ filer i mappen røres ikke.
 ```bash
 ./scripts/backup.sh                       # PS_DB_PATH -> ~/Projektstyring/backups
 ./scripts/backup.sh --db STI --dest MAPPE --keep 7
-```
-
-Dagligt kl. 03:15, efterfulgt af sync:
-```
-15 3 * * * /sti/til/projektstyring/scripts/backup.sh && /sti/til/projektstyring/scripts/sync.sh push
 ```
 
 ## 2. Backend + dashboard
