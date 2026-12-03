@@ -1,11 +1,11 @@
 """Daglig backup af SQLite-databasen (Fase 1.4).
 
 Den levende database kopieres aldrig som fil: SQLites online backup-API tager en
-konsistent kopi, ogsaa naar databasen koerer i WAL-tilstand og der skrives samtidig.
-Kopien laegges i den synkroniserede mappe (samme sted som ``scripts/sync.sh``
-arbejder), saa naeste ``push`` sender den til Drive.
+konsistent kopi, også når databasen kører i WAL-tilstand og der skrives samtidig.
+Kopien lægges i den synkroniserede mappe (samme sted som ``scripts/sync.sh``
+arbejder), så næste ``push`` sender den til Drive.
 
-Koer:
+Kør:
     python -m app.backup
     python -m app.backup --db STI --dest MAPPE --keep 7
 """
@@ -36,15 +36,15 @@ def default_dest_dir() -> Path:
 
 
 def backup_name(now: "datetime | None" = None) -> str:
-    """Filnavn for dagens backup — én pr. dag, saa en ny koersel samme dag overskriver."""
+    """Filnavn for dagens backup — én pr. dag, så en ny kørsel samme dag overskriver."""
     now = now or datetime.now(timezone.utc)
     return f"projektstyring-{now:%Y-%m-%d}.db"
 
 
 def prune(dest_dir: "str | Path", keep: int = DEFAULT_KEEP) -> list[Path]:
-    """Slet de aeldste backups, saa der hoejst ligger ``keep``. Andre filer roeres ikke."""
+    """Slet de ældste backups, så der højst ligger ``keep``. Andre filer røres ikke."""
     if keep < 1:
-        raise ValueError("keep skal vaere mindst 1")
+        raise ValueError("keep skal være mindst 1")
     dest = Path(dest_dir)
     if not dest.is_dir():
         return []
@@ -59,7 +59,7 @@ def prune(dest_dir: "str | Path", keep: int = DEFAULT_KEEP) -> list[Path]:
 
 def create_backup(db_path: "str | Path", dest_dir: "str | Path", keep: int = DEFAULT_KEEP,
                   now: "datetime | None" = None) -> Path:
-    """Tag en konsistent kopi af ``db_path`` og laeg den i ``dest_dir``. Returnerer filen."""
+    """Tag en konsistent kopi af ``db_path`` og læg den i ``dest_dir``. Returnerer filen."""
     db = Path(db_path).expanduser()
     dest = Path(dest_dir).expanduser()
     if not db.is_file():
@@ -74,7 +74,7 @@ def create_backup(db_path: "str | Path", dest_dir: "str | Path", keep: int = DEF
         try:
             copy = sqlite3.connect(tmp)
             try:
-                source.backup(copy)  # konsistent oejebliksbillede, ogsaa under skrivning
+                source.backup(copy)  # konsistent øjebliksbillede, også under skrivning
                 check = copy.execute("PRAGMA integrity_check").fetchone()
                 if not check or check[0] != "ok":
                     raise sqlite3.DatabaseError(f"Backup-kopien er ikke intakt: {check}")
