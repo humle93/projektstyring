@@ -8,7 +8,7 @@ Baseret på *Projektstyring Masterplan* (Google Drive → Projektstyring). Opdat
 tidslog, rapporter med CSV, lokalt bygget Tailwind og en migreringsmekanisme. Hele
 testsuiten er grøn (`cd backend && python -m pytest -q`). Det, der stadig står åbent,
 kræver telefonen, rclone-adgang eller et valg om branch-beskyttelse. Den daglige SQLite-backup
-(1.4) er bygget og testet i denne omgang.
+(1.4) er bygget og testet, og live projekt-timere (3.1) håndhæves nu af databasen.
 
 ## Fase 1 — Rclone & Google Drive
 | | Opgave | Status |
@@ -36,7 +36,7 @@ kræver telefonen, rclone-adgang eller et valg om branch-beskyttelse. Den daglig
 | Opgave | Status |
 |---|---|
 | Responsivt Tailwind-dashboard | 🟡 første version |
-| Live projekt-timere (én aktiv ad gangen, korrigeret for serverens ur) | 🟡 |
+| Live projekt-timere (én aktiv ad gangen, korrigeret for serverens ur) | ✅ `server_time` i timer-svarene + ur-korrektion i dashboardet; højst én åben tidslog pr. bruger håndhæves af databasen (trigger + unikt indeks, migrering 2) · 5 tests i `backend/tests/test_active_timer.py` |
 | Login, førstegangsopsætning, sessioner | 🟡 |
 | Opgavetavle (at gøre / i gang / færdig) og tidslog | 🟡 |
 | Rediger/tilføj tidslog manuelt (glemt at starte timer) | ✅ `POST`/`PATCH /api/timelogs`, »+ Tilføj tid« og »Ret« i dashboardet · 9 tests i `backend/tests/test_timelogs.py` |
