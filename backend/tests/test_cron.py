@@ -14,13 +14,12 @@ exit 2
 """
 
 
-def _env(tmp_path, with_crontab=True):
+def _env(tmp_path):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
-    if with_crontab:
-        shim = bin_dir / "crontab"
-        shim.write_text(SHIM, encoding="utf-8")
-        shim.chmod(0o755)
+    shim = bin_dir / "crontab"
+    shim.write_text(SHIM, encoding="utf-8")
+    shim.chmod(0o755)
     store = tmp_path / "crontab.txt"
     return {"PATH": f"{bin_dir}:{os.environ['PATH']}", "HOME": str(tmp_path), "SHIM_STORE": str(store)}, store
 
@@ -94,7 +93,8 @@ def test_install_works_with_empty_crontab(tmp_path):
 
 
 def test_missing_crontab_explains_how_to_install_cron(tmp_path):
-    env, _ = _env(tmp_path, with_crontab=False)
+    env, _ = _env(tmp_path)
+    env["CRONTAB"] = "findes-ikke"  # uafhængigt af om CI-maskinen selv har cron
 
     r = _run(env)
 
