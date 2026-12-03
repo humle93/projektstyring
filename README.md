@@ -73,7 +73,9 @@ Første besøg opretter administrator-kontoen; derefter er registrering lukket (
 | `HOST` / `PORT` | `0.0.0.0` / `8000` | |
 
 Dashboardet bruger et **lokalt bygget** Tailwind (`frontend/tailwind.css`), så det virker uden
-internet. Den byggede fil ligger i repoet; skal du bruge nye klasser i `index.html`, så kør:
+internet. Layoutet er responsivt: ét kolonneskema på telefon, sidepanel fra 768 px (`md`) og tre
+opgavekolonner fra 1024 px (`lg`); rapporttabellen scrolles vandret og tidslogrækker ombryder på
+smalle skærme. Den byggede fil ligger i repoet; skal du bruge nye klasser i `index.html`, så kør:
 
 ```bash
 cd frontend && npm install && npm run build:css
