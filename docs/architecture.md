@@ -152,6 +152,11 @@ flowchart TD
   `scripts/backup.sh` (`backend/app/backup.py`) tager en kopi med SQLites backup-API — samme
   mekanisme som `sqlite3 db ".backup ..."` — skriver den atomisk til `backups/` i `LOCAL_DIR` og
   beholder de nyeste 14 (`PS_BACKUP_KEEP`). Kun filer, scriptet selv har lavet, slettes.
+- `scripts/restore.sh` (`backend/app/restore.py`) er modstykket: backup-filen inspiceres
+  (`integrity_check`, skema og tabeltællinger), den nuværende database gemmes som
+  `pre-restore-<tid>.db`, gamle `-wal`/`-shm`-filer fjernes, og en kontrolleret temp-kopi
+  omdøbes atomisk på plads. `--dry-run` skriver intet, og en backup med nyere skema end
+  koden afvises uden `--force`.
 
 ## 6. Drift i Termux
 

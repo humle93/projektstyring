@@ -59,6 +59,22 @@ filer i mappen røres ikke.
 ./scripts/backup.sh --db STI --dest MAPPE --keep 7
 ```
 
+### Gendan en backup
+
+`scripts/restore.sh` sætter en backup tilbage som den levende database. Filen inspiceres først
+(`integrity_check`, skema og antal brugere/projekter/tidslogs), den nuværende database gemmes som
+`pre-restore-<tid>.db` ved siden af, og først derefter omdøbes den kontrollerede kopi atomisk på
+plads — en afbrudt gendannelse koster derfor ikke data. Gamle `-wal`/`-shm`-filer fjernes, så de ikke
+lægges oven på den gendannede database. Stop backend først.
+
+```bash
+./scripts/restore.sh --backup ~/Projektstyring/backups/projektstyring-2026-12-05.db --dry-run
+./scripts/restore.sh --backup ~/Projektstyring/backups/projektstyring-2026-12-05.db
+```
+
+`--dry-run` viser indholdet uden at skrive noget. En backup med nyere skema end koden afvises, med
+mindre man giver `--force`; `--no-pre-restore` springer sikkerhedskopien over.
+
 ## 2. Backend + dashboard
 
 ```bash
