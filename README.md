@@ -91,6 +91,19 @@ git clone https://github.com/humle93/projektstyring && cd projektstyring/backend
 ```
 `python-pydantic` fra Termux-repoet undgår at bygge pydantic-core (Rust) på telefonen. Hold den kørende med `termux-wake-lock`.
 
+### Lokalt sundhedstjek
+
+```bash
+./scripts/doctor.sh     # 0 = sundt setup, 1 = noget skal rettes
+```
+
+Ét kort svar på, om setuppet på maskinen eller telefonen er sundt: python og backend-afhængigheder,
+databasefilens placering og `PRAGMA integrity_check`, skema-version mod koden, at `backup.sh` og
+`restore.sh` findes og er kørbare, og at der ligger backups tilbage (den nyeste bliver også
+integritetskontrolleret). Hvert problem skrives med den kommando, der retter det — fx
+`pip install -r backend/requirements.txt`, `./backend/run.sh` eller
+`./scripts/restore.sh --backup <fil>`. `PS_DB_PATH` og `PS_BACKUP_DIR` bestemmer, hvad der tjekkes.
+
 ### Autostart ved boot (Termux:Boot)
 
 Efter en genstart af telefonen kan backend, cron og wake-lock starte af sig selv:

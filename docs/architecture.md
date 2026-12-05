@@ -171,6 +171,10 @@ flowchart TD
   `BackendState`, tailnet-IPv4, at MagicDNS-navnet slår op til netop den IP, og at `/api/health` svarer
   på tailnet-adressen (ikke localhost). Hvert led har sin egen exit-kode (10–14), `--json` giver
   maskinlæsbar status, og alle kald har timeout, så en hængende daemon ikke blokerer.
+- `scripts/doctor.sh` (`backend/app/doctor.py`) samler den lokale kontrol i ét kald:
+  python og backend-afhængigheder, databasefilens `integrity_check`, skema-version mod
+  `MIGRATIONS`, at `backup.sh`/`restore.sh` er kørbare, og at der findes en intakt backup.
+  Exit 0 = sundt, 1 = mindst ét punkt med en præcis dansk rettelse.
 - Adgang fra andre enheder sker på telefonens LAN-IP (`http://192.168.x.x:8000`); appen spørger
   efter server-URL ved første start.
 - Skal tjenesten nås udefra, anbefales Tailscale frem for at åbne porte i routeren.
