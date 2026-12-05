@@ -109,7 +109,8 @@ integritetskontrolleret). Hvert problem skrives med den kommando, der retter det
 `GET /api/health` svarer kun `200`, når databasen kan læses og skemaet matcher koden; ellers `503`
 med `ok: false` og en dansk forklaring i `database` (filen er væk, er ikke en database, kan ikke
 åbnes, er tom, eller skemaet er ældre eller nyere end koden). Det er samme svar, `check-remote.sh`
-bruger, så en halvstartet eller gendannet backend bliver ikke meldt grøn — heller ikke bag Tailscale.
+og boot-scriptet bruger, så en halvstartet eller gendannet backend bliver ikke meldt grøn — heller
+ikke bag Tailscale.
 
 ### Autostart ved boot (Termux:Boot)
 
@@ -125,6 +126,13 @@ Scriptet starter `termux-wake-lock`, `crond` (så cron-linjerne fra `install-cro
 og `backend/run.sh` — sidstnævnte kun, hvis `~/.local/state/projektstyring/server.pid` stadig lever,
 så to boots ikke giver to servere. Hvad der skete ved boot står i
 `~/.local/state/projektstyring/boot.log` og serverens output i `server.log`.
+
+Efter starten — og når serveren allerede kører — venter scriptet på et grønt `GET /api/health`
+på `127.0.0.1:$PORT`, før det skriver `server: klar` i `boot.log`: `200` betyder, at databasen
+kan læses og skemaet matcher koden. Kommer der ikke `200` inden for `PS_BOOT_HEALTH_TIMEOUT`
+sekunder (standard 30), logges den faktiske statuskode, og boot-scriptet afslutter med exit 1,
+så et halvstartet eller gendannet backend ikke bliver meldt som kørende. `PORT` bestemmer, hvilken
+port der tjekkes (standard 8000).
 
 Det kræver **Termux:Boot** fra F-Droid, åbnet én gang — Android kører kun filer i `~/.termux/boot`,
 hvis appen er installeret og har fået lov.

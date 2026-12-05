@@ -1,8 +1,11 @@
 """Fase 3.2: Termux:Boot-scriptet skal starte backend og crond uden en terminal.
 
-Testene kører installeren og det genererede script som rigtige processer med en
-stub for `python` (som run.sh exec'er) og stubs for `termux-wake-lock`/`crond`,
-så de beviser boot-flowet — ikke kun at der blev skrevet en fil.
+Testene kører installeren og det genererede script som rigtige processer med
+stubbe for `python` (backend), `python3` (health-probe) og
+`termux-wake-lock`/`crond`, så de beviser boot-flowet — ikke kun at der blev
+skrevet en fil. Health-stubben svarer med koderne i `HEALTH_CODES` i
+rækkefølge (den sidste gentages), så ventetiden på et grønt `/api/health` kan
+måles.
 """
 import os
 import signal
@@ -26,19 +29,43 @@ echo "python $*" >> "${PY_LOG:?}"
 sleep 30
 """
 
+# Health-probe: svarer med næste kode fra køen og noterer hvert kald, så testen
+# kan se, at boot-scriptet faktisk ventede og spurgte igen.
+PYTHON3_STUB = """#!/usr/bin/env bash
+codes="${HEALTH_CODES:?}"
+state="${HEALTH_STATE:?}"
+calls=$(cat "$state" 2>/dev/null || echo 0)
+calls=$((calls + 1))
+echo "$calls" > "$state"
+echo "python3 probe $calls" >> "${PY3_LOG:?}"
+total=$(wc -l < "$codes" | tr -d ' ')
+if [[ "$calls" -ge "$total" ]]; then
+  sed -n "${total}p" "$codes"
+else
+  sed -n "${calls}p" "$codes"
+fi
+"""
 
-def _env(tmp_path):
+
+def _env(tmp_path, codes=("200",), health_timeout="10"):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
-    for name, body in (("termux-wake-lock", WAKE_LOG), ("crond", CROND), ("python", PYTHON_STUB)):
+    stubs = (("termux-wake-lock", WAKE_LOG), ("crond", CROND), ("python", PYTHON_STUB), ("python3", PYTHON3_STUB))
+    for name, body in stubs:
         path = bin_dir / name
         path.write_text(body, encoding="utf-8")
         path.chmod(0o755)
+    codes_file = tmp_path / "health-codes"
+    codes_file.write_text("\n".join(codes) + "\n", encoding="utf-8")
     return {
         "PATH": f"{bin_dir}:{os.environ['PATH']}",
         "HOME": str(tmp_path),
         "STUB_LOG": str(tmp_path / "stubs.log"),
         "PY_LOG": str(tmp_path / "python.log"),
+        "PY3_LOG": str(tmp_path / "python3.log"),
+        "HEALTH_CODES": str(codes_file),
+        "HEALTH_STATE": str(tmp_path / "health-calls"),
+        "PS_BOOT_HEALTH_TIMEOUT": health_timeout,
     }
 
 
@@ -52,6 +79,15 @@ def _target(tmp_path):
 
 def _state(tmp_path):
     return tmp_path / ".local" / "state" / "projektstyring"
+
+
+def _boot_log(tmp_path):
+    return (_state(tmp_path) / "boot.log").read_text(encoding="utf-8")
+
+
+def _probes(tmp_path):
+    log = tmp_path / "python3.log"
+    return log.read_text(encoding="utf-8").strip().splitlines() if log.exists() else []
 
 
 def _wait_for(predicate, timeout=5.0):
@@ -76,6 +112,7 @@ def test_install_laegger_et_755_script_i_termux_boot(tmp_path):
     assert f"REPO='{ROOT}'" in body
     assert "bash ./run.sh" in body
     assert "termux-wake-lock" in body and "crond" in body
+    assert "/api/health" in body
     assert ".local/state/projektstyring" in body
 
 
@@ -98,6 +135,7 @@ def test_dry_run_skriver_intet(tmp_path):
 
     assert r.returncode == 0, r.stderr
     assert "termux-wake-lock" in r.stdout and f"REPO='{ROOT}'" in r.stdout
+    assert "api/health" in r.stdout and "klart" not in r.stdout
     assert not (tmp_path / ".termux").exists()
 
 
@@ -121,6 +159,7 @@ def test_help_og_ukendt_argument(tmp_path):
     help_run = _run(env, "--help")
     assert help_run.returncode == 0
     assert "Termux:Boot" in help_run.stdout and "--remove" in help_run.stdout
+    assert "api/health" in help_run.stdout and "set -euo" not in help_run.stdout
     assert _run(env, "--findes-ikke").returncode == 2
 
 
@@ -136,10 +175,11 @@ def test_boot_scriptet_starter_wake_lock_crond_og_server(tmp_path):
         assert _wait_for(pidfile.exists)
         assert "uvicorn app.main:app" in (tmp_path / "python.log").read_text(encoding="utf-8")
 
-        boot_log = (_state(tmp_path) / "boot.log").read_text(encoding="utf-8")
+        boot_log = _boot_log(tmp_path)
         assert "wake-lock: sat" in boot_log
         assert "crond: startet" in boot_log
         assert "server: startet" in boot_log
+        assert "server: klar (/api/health svarede 200)" in boot_log
         assert "crond" in (tmp_path / "stubs.log").read_text(encoding="utf-8")
 
         # Anden kørsel (fx boot igen) må ikke starte endnu en server
@@ -147,7 +187,7 @@ def test_boot_scriptet_starter_wake_lock_crond_og_server(tmp_path):
         assert second.returncode == 0, second.stderr
         time.sleep(0.2)
         assert len((tmp_path / "python.log").read_text(encoding="utf-8").strip().splitlines()) == 1
-        assert "kører allerede" in (_state(tmp_path) / "boot.log").read_text(encoding="utf-8")
+        assert "kører allerede" in _boot_log(tmp_path)
     finally:
         pidfile = _state(tmp_path) / "server.pid"
         if pidfile.exists():
@@ -155,3 +195,70 @@ def test_boot_scriptet_starter_wake_lock_crond_og_server(tmp_path):
                 os.kill(int(pidfile.read_text(encoding="utf-8").strip()), signal.SIGTERM)
             except (ValueError, ProcessLookupError):
                 pass
+
+
+def test_boot_venter_paa_groent_health_foer_den_melder_klar(tmp_path):
+    # Først 503 (fx mens migreringerne kører), så 200: boot skal spørge igen.
+    env = _env(tmp_path, codes=("503", "503", "200"))
+    assert _run(env).returncode == 0
+
+    r = subprocess.run(["bash", str(_target(tmp_path))], capture_output=True, text=True, env=env)
+
+    assert r.returncode == 0, r.stderr
+    assert len(_probes(tmp_path)) == 3
+    boot_log = _boot_log(tmp_path)
+    assert "server: startet" in boot_log
+    assert "server: klar (/api/health svarede 200)" in boot_log
+
+
+def test_boot_melder_fejl_naar_health_aldrig_bliver_groen(tmp_path):
+    env = _env(tmp_path, codes=("503",), health_timeout="2")
+    assert _run(env).returncode == 0
+
+    r = subprocess.run(["bash", str(_target(tmp_path))], capture_output=True, text=True, env=env)
+
+    assert r.returncode == 1
+    boot_log = _boot_log(tmp_path)
+    assert "server: startet" in boot_log
+    assert "ikke klar" in boot_log
+    assert "'503'" in boot_log and "efter 2s" in boot_log
+    assert "server: klar" not in boot_log
+    assert len(_probes(tmp_path)) >= 2  # den ventede og spurgte igen
+    assert (_state(tmp_path) / "server.pid").exists()
+
+
+def test_boot_tjekker_health_naar_serveren_koerer_allerede(tmp_path):
+    env = _env(tmp_path, codes=("200",))
+    assert _run(env).returncode == 0
+    state = _state(tmp_path)
+    state.mkdir(parents=True)
+    sleep = subprocess.Popen(["sleep", "10"])
+    try:
+        (state / "server.pid").write_text(f"{sleep.pid}\n", encoding="utf-8")
+
+        r = subprocess.run(["bash", str(_target(tmp_path))], capture_output=True, text=True, env=env)
+
+        assert r.returncode == 0, r.stderr
+        assert not (tmp_path / "python.log").exists()  # ingen ny server
+        boot_log = _boot_log(tmp_path)
+        assert "kører allerede" in boot_log
+        assert "server: klar (/api/health svarede 200)" in boot_log
+        assert len(_probes(tmp_path)) == 1
+    finally:
+        sleep.terminate()
+        sleep.wait(timeout=5)
+
+
+def test_boot_health_timeout_begraenser_ventetiden(tmp_path):
+    env = _env(tmp_path, codes=("000",), health_timeout="2")
+    assert _run(env).returncode == 0
+
+    started = time.time()
+    r = subprocess.run(["bash", str(_target(tmp_path))], capture_output=True, text=True, env=env)
+    elapsed = time.time() - started
+
+    assert r.returncode == 1
+    assert elapsed >= 2
+    assert elapsed < 10
+    assert "'000'" in _boot_log(tmp_path)
+    assert len(_probes(tmp_path)) >= 2

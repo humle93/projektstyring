@@ -8,7 +8,10 @@
 #
 # Termux:Boot (F-Droid) skal være installeret og åbnet én gang, før Android
 # kører filer i ~/.termux/boot ved telefonens boot. Scriptet starter wake-lock,
-# crond (til cron-linjerne fra install-cron.sh) og backend, hvis den ikke kører.
+# crond (til cron-linjerne fra install-cron.sh) og backend, hvis den ikke kører,
+# og venter derefter på et grønt /api/health (PS_BOOT_HEALTH_TIMEOUT sekunder,
+# standard 30), før det melder backend klar. Er svaret ikke 200, afsluttes med
+# exit 1, og grunden står i boot.log/server.log.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,7 +25,7 @@ for arg in "$@"; do
     --remove) mode="remove" ;;
     --dry-run) dry_run=1 ;;
     -h|--help)
-      sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -81,6 +84,44 @@ else
   echo $! > "$PIDFILE"
   log "server: startet (pid $!)"
 fi
+
+# Vent på et grønt readiness-svar, før boot melder backend klar: /api/health
+# svarer 200 først, når databasen kan læses og skemaet matcher koden (503
+# ellers), så et halvstartet eller gendannet backend ikke meldes som kørende.
+PORT="${PORT:-8000}"
+HEALTH_TIMEOUT="${PS_BOOT_HEALTH_TIMEOUT:-30}"
+HEALTH_URL="http://127.0.0.1:$PORT/api/health"
+
+health_code() {
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "$HEALTH_URL" <<'PY' 2>/dev/null || printf '000'
+import sys, urllib.error, urllib.request
+try:
+    with urllib.request.urlopen(sys.argv[1], timeout=3) as response:
+        print(response.status)
+except urllib.error.HTTPError as error:
+    print(error.code)
+except Exception:
+    print("000")
+PY
+  else
+    printf '000'
+  fi
+}
+
+code="$(health_code)"
+deadline=$((SECONDS + HEALTH_TIMEOUT))
+while [[ "$code" != "200" ]] && (( SECONDS < deadline )); do
+  sleep 1
+  code="$(health_code)"
+done
+
+if [[ "$code" == "200" ]]; then
+  log "server: klar (/api/health svarede 200)"
+else
+  log "server: /api/health svarede '$code' efter ${HEALTH_TIMEOUT}s — backend er ikke klar (se server.log)"
+  exit 1
+fi
 EOS
 }
 
@@ -107,7 +148,8 @@ mv "$tmp" "$TARGET"
 
 printf 'Installeret: %s\n' "$TARGET"
 cat <<'MSG'
-Ved næste boot starter den wake-lock, crond og backend (log i
+Ved næste boot starter den wake-lock, crond og backend og venter på et grønt
+/api/health, før den melder serveren klar (log i
 ~/.local/state/projektstyring/boot.log og server.log).
 
 Kræver Termux:Boot fra F-Droid, åbnet én gang — ellers kører filen ikke.

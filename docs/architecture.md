@@ -178,7 +178,11 @@ flowchart TD
 - `scripts/install-boot.sh` lægger `~/.termux/boot/projektstyring.sh`, som Termux:Boot kører ved
   telefonens boot: wake-lock, `crond` og backend. Backend startes kun, hvis `server.pid` fra en
   tidligere kørsel ikke længere lever; starten sker uden en subshell, så pid-filen peger på selve
-  serveren. Forløbet logges i `boot.log`/`server.log` under `~/.local/state/projektstyring`.
+  serveren. Derefter (og når serveren allerede kører) venter scriptet på, at `/api/health` på
+  `127.0.0.1:$PORT` svarer `200` — readiness, hvor databasen og skemaet er tjekket — og logger først
+  da `server: klar`. Uden `200` inden `PS_BOOT_HEALTH_TIMEOUT` sekunder (standard 30) logges
+  statuskoden, og scriptet afslutter med exit 1, så et halvstartet backend ikke meldes kørende.
+  Forløbet logges i `boot.log`/`server.log` under `~/.local/state/projektstyring`.
 - `scripts/check-remote.sh` verificerer fjernadgangen i fem trin — `tailscale` i PATH, daemonens
   `BackendState`, tailnet-IPv4, at MagicDNS-navnet slår op til netop den IP, og at `/api/health` svarer
   på tailnet-adressen (ikke localhost). Hvert led har sin egen exit-kode (10–14), `--json` giver
