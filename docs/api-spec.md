@@ -22,11 +22,12 @@ Interaktiv dokumentation: `/docs` (Swagger UI) og `/redoc`. OpenAPI-skema: `/ope
 | 403 | Registrering lukket |
 | 404 | Findes ikke / ikke din |
 | 409 | Konflikt (fx ingen aktiv timer, brugernavn optaget) |
+| 429 | For mange loginforsøg — vent det antal sekunder, `Retry-After` angiver |
 
 ## System
 
 ### `GET /api/health`
-Uden auth. → `{"ok": true, "time": "...", "schema_version": 2}` — `schema_version` er højeste
+Uden auth. → `{"ok": true, "time": "...", "schema_version": 3}` — `schema_version` er højeste
 kørte migrering.
 
 ## Auth
@@ -45,7 +46,9 @@ ellers `403`.
 ```json
 {"username": "henning", "password": "..."}
 ```
-→ `{"token": "...", "username": "henning"}`. Fejl → `401`.
+→ `{"token": "...", "username": "henning"}`. Fejl → `401`. Efter `PS_LOGIN_MAX_ATTEMPTS` fejlede
+forsøg inden for `PS_LOGIN_WINDOW_MINUTES` → `429` med `Retry-After` (sekunder); tælleren ryddes ved
+et vellykket login og gælder også ukendte brugernavne.
 
 ### `POST /api/auth/logout` → 204
 Sletter den aktuelle session.

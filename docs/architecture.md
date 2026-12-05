@@ -66,6 +66,12 @@ erDiagram
         int user_id FK
         text expires_at
     }
+    login_attempts {
+        text username PK
+        int failures
+        text first_at
+        text last_at
+    }
     projects {
         int id PK
         int owner_id FK
@@ -112,6 +118,12 @@ noget. `GET /api/health` viser `schema_version`. En ny ændring tilføjes som en
 4. Sessioner ligger i `sessions` med udløb (`PS_SESSION_DAYS`, standard 30 dage). Klienten sender
    `Authorization: Bearer <token>`; udløbne eller ukendte tokens giver `401`.
 5. Log ud sletter sessionen server-side (`POST /api/auth/logout`).
+6. Login låses i `PS_LOGIN_WINDOW_MINUTES` (standard 15) efter `PS_LOGIN_MAX_ATTEMPTS` (standard 5)
+   fejlede forsøg på samme brugernavn: `429` med `Retry-After` og en dansk besked. Tælleren ligger i
+   `login_attempts` (migrering 3), gælder også ukendte brugernavne — så et 429 ikke afslører, om kontoen
+   findes — og ryddes ved et vellykket login.
+7. Udløbne sessioner ryddes ved opstart, ved hvert nyt login og når et udløbet token bruges, så
+   `sessions` ikke vokser med gamle rækker.
 
 ## 4. Timer-flow
 

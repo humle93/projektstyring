@@ -157,10 +157,17 @@ cron-linje), og `PORT`/`TIMEOUT` ændrer port og tålmodighed pr. kald.
 
 Første besøg opretter administrator-kontoen; derefter er registrering lukket (`PS_ALLOW_REGISTER=1` åbner den igen).
 
+Login låses i `PS_LOGIN_WINDOW_MINUTES` minutter efter `PS_LOGIN_MAX_ATTEMPTS` fejlede forsøg på samme
+brugernavn: `POST /api/auth/login` svarer `429` med `Retry-After` og en dansk besked, og tælleren ryddes
+ved et vellykket login. Tælleren gælder også ukendte brugernavne, så svaret ikke afslører, om kontoen
+findes. Udløbne sessioner ryddes ved opstart, ved hvert nyt login og når et udløbet token bruges.
+
 | Miljøvariabel | Standard | |
 |---|---|---|
 | `PS_DB_PATH` | `backend/projektstyring.db` | SQLite-fil — læg den UDEN for den synkroniserede mappe; synk kun backup-kopier |
 | `PS_SESSION_DAYS` | `30` | Login-varighed |
+| `PS_LOGIN_MAX_ATTEMPTS` | `5` | Fejlede forsøg pr. brugernavn før login låses |
+| `PS_LOGIN_WINDOW_MINUTES` | `15` | Vinduet tælleren gælder i, og varigheden af låsen |
 | `PS_CORS_ORIGINS` | tom | Kommasepareret, hvis frontend hostes andetsteds |
 | `PS_DB_PATH` (migreringer) | — | Skemaet opgraderes automatisk ved opstart; `schema_migrations` viser versionen |
 | `HOST` / `PORT` | `0.0.0.0` / `8000` | |

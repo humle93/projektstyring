@@ -108,6 +108,23 @@ def _one_active_timer_per_user(conn: sqlite3.Connection) -> None:
     """)
 
 
+@migration(3, "login_attempts")
+def _login_attempts(conn: sqlite3.Connection) -> None:
+    """Fejlede loginforsøg pr. brugernavn, så login kan låses midlertidigt.
+
+    Tælleren holdes pr. brugernavn (også ukendte), så et 429 ikke afslører, om
+    kontoen findes. Rækker ældre end vinduet ryddes af auth.register_failed_login.
+    """
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            username TEXT PRIMARY KEY,
+            failures INTEGER NOT NULL DEFAULT 0,
+            first_at TEXT NOT NULL,
+            last_at TEXT NOT NULL
+        )
+    """)
+
+
 def connect() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row

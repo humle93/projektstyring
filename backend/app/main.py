@@ -11,7 +11,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .auth import CurrentUser, create_session, delete_session, hash_password, verify_password
+from .auth import (CurrentUser, TooManyAttempts, clear_login_attempts, create_session, delete_session,
+                   ensure_login_allowed, hash_password, purge_expired_sessions, register_failed_login,
+                   verify_password)
 from .db import get_conn, init_db, schema_version
 
 app = FastAPI(title="Projektstyring API", version="0.2.0")
@@ -24,6 +26,7 @@ if origins:
 @app.on_event("startup")
 def _startup() -> None:
     init_db()
+    purge_expired_sessions()
 
 
 def now_iso() -> str:
@@ -170,10 +173,16 @@ def register(body: Credentials):
 
 @app.post("/api/auth/login")
 def login(body: Credentials):
+    try:
+        ensure_login_allowed(body.username)
+    except TooManyAttempts as exc:
+        raise HTTPException(429, str(exc), headers={"Retry-After": str(exc.retry_after)})
     with get_conn() as conn:
         row = conn.execute("SELECT id, password_hash FROM users WHERE username=?", (body.username,)).fetchone()
     if not row or not verify_password(body.password, row["password_hash"]):
+        register_failed_login(body.username)
         raise HTTPException(401, "Forkert brugernavn eller adgangskode")
+    clear_login_attempts(body.username)
     return {"token": create_session(row["id"]), "username": body.username}
 
 

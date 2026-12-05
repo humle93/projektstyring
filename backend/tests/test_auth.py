@@ -115,3 +115,111 @@ def test_logout_deletes_the_session_and_the_token_stops_working(client):
 
     assert _session_row(token) is None
     assert client.get("/api/auth/me", headers=headers).status_code == 401
+
+
+def _login(client, username="henning", password="hemmelig123"):
+    return client.post("/api/auth/login", json={"username": username, "password": password})
+
+
+def test_login_is_locked_after_the_configured_number_of_failures(client, monkeypatch):
+    monkeypatch.setattr(auth, "LOGIN_MAX_ATTEMPTS", 3)
+    assert _register(client).status_code == 201
+
+    for _ in range(3):
+        assert _login(client, password="forkert123").status_code == 401
+
+    locked = _login(client, password="forkert123")
+    assert locked.status_code == 429
+    assert "For mange loginforsøg" in locked.json()["detail"]
+    assert int(locked.headers["retry-after"]) > 0
+    # Også den rigtige adgangskode afvises, så længe låsen varer.
+    assert _login(client).status_code == 429
+
+
+def test_a_successful_login_clears_the_failure_count(client, monkeypatch):
+    monkeypatch.setattr(auth, "LOGIN_MAX_ATTEMPTS", 3)
+    assert _register(client).status_code == 201
+
+    for _ in range(2):
+        assert _login(client, password="forkert123").status_code == 401
+    assert _login(client).status_code == 200
+
+    with db.get_conn() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM login_attempts").fetchone()[0] == 0
+
+    # Tælleren starter forfra, så to nye fejl låser ikke.
+    for _ in range(2):
+        assert _login(client, password="forkert123").status_code == 401
+    assert _login(client).status_code == 200
+
+
+def test_failures_outside_the_window_do_not_lock_the_account(client, monkeypatch):
+    monkeypatch.setattr(auth, "LOGIN_MAX_ATTEMPTS", 2)
+    assert _register(client).status_code == 201
+    old = (datetime.now(timezone.utc) - timedelta(minutes=auth.LOGIN_WINDOW_MINUTES + 1)).isoformat()
+    with db.get_conn() as conn:
+        conn.execute("INSERT INTO login_attempts(username,failures,first_at,last_at) VALUES (?,?,?,?)",
+                     ("henning", 5, old, old))
+
+    assert _login(client, password="forkert123").status_code == 401  # ikke låst
+
+    with db.get_conn() as conn:
+        assert conn.execute("SELECT failures FROM login_attempts WHERE username='henning'").fetchone()[0] == 1
+
+
+def test_a_lock_lifts_when_the_window_has_passed(client, monkeypatch):
+    monkeypatch.setattr(auth, "LOGIN_MAX_ATTEMPTS", 2)
+    assert _register(client).status_code == 201
+    for _ in range(2):
+        assert _login(client, password="forkert123").status_code == 401
+    assert _login(client).status_code == 429
+
+    old = (datetime.now(timezone.utc) - timedelta(minutes=auth.LOGIN_WINDOW_MINUTES + 1)).isoformat()
+    with db.get_conn() as conn:
+        conn.execute("UPDATE login_attempts SET first_at=?, last_at=? WHERE username='henning'", (old, old))
+
+    assert _login(client).status_code == 200
+
+
+def test_unknown_usernames_are_limited_the_same_way(client, monkeypatch):
+    """Et 429 må ikke afsløre, om brugernavnet findes."""
+    monkeypatch.setattr(auth, "LOGIN_MAX_ATTEMPTS", 2)
+    assert _register(client).status_code == 201
+    for _ in range(2):
+        assert _login(client, "findes-ikke", "forkert123").status_code == 401
+    assert _login(client, "findes-ikke", "forkert123").status_code == 429
+    # Den rigtige konto er ikke påvirket af den anden tæller.
+    assert _login(client).status_code == 200
+
+
+def test_expired_sessions_can_be_purged_without_a_new_login(client):
+    user_id = _first_user_id(client)
+    live = auth.create_session(user_id)
+    past = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    _insert_session("udloebet-1", user_id, past)
+    _insert_session("udloebet-2", user_id, past)
+
+    assert auth.purge_expired_sessions() == 2
+    assert auth.purge_expired_sessions() == 0
+    assert _session_row("udloebet-1") is None and _session_row("udloebet-2") is None
+    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {live}"}).status_code == 200
+
+
+def test_an_expired_token_is_deleted_when_it_is_used(client):
+    user_id = _first_user_id(client)
+    past = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+    _insert_session("udloebet-token", user_id, past)
+
+    assert client.get("/api/auth/me", headers={"Authorization": "Bearer udloebet-token"}).status_code == 401
+    assert _session_row("udloebet-token") is None
+
+
+def test_startup_purges_expired_sessions(client):
+    user_id = _first_user_id(client)
+    past = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+    _insert_session("fra-sidste-opstart", user_id, past)
+
+    with TestClient(app):
+        pass
+
+    assert _session_row("fra-sidste-opstart") is None
