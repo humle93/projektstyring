@@ -39,6 +39,8 @@ flowchart LR
 | `backend/app/auth.py` | Passwords (PBKDF2) og sessioner | stdlib `hashlib`, `secrets` |
 | `backend/app/db.py` | Skema, migreringer og forbindelser | `sqlite3`, WAL |
 | `android/` | Mobil klient mod samme API | Kotlin, Compose, `HttpURLConnection` |
+| `android/…/TimerService.kt` | Vedvarende timer-notifikation, så timeren ses uden appen åben | `NotificationCompat`, `NotificationChannel`, foreground service (`specialUse`) |
+| `android/…/OfflineQueue.kt`, `TimerSync.kt` | Gemmer start/stop uden forbindelse og afspiller dem mod API'et | `SharedPreferences`, FIFO-tekstformat |
 | `scripts/sync.sh` | Backup/synkronisering til Drive | rclone |
 | `.github/workflows/` | Tests og app-builds | GitHub Actions |
 

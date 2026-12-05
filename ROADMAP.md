@@ -63,8 +63,8 @@ kræver telefonen, rclone-adgang eller et valg om branch-beskyttelse. Den daglig
 | Login, projekter, opgaver, timer-bjælke mod FastAPI | 🟡 klar til installation |
 | GitHub Actions: auto-build af APK/AAB ved push til `main` | ✅ [første grønne build](https://github.com/humle93/projektstyring/actions) |
 | Installation på telefon og test mod Termux-server | ⬜ |
-| Timer-notifikation (foreground service) så den ses uden app åben | ⬜ |
-| Offline-kø: start/stop gemmes lokalt og synkes senere | ⬜ |
+| Timer-notifikation (foreground service) så den ses uden app åben | 🟡 `TimerService` viser projekt, opgave og løbende tid som vedvarende notifikation (kanal `timer`, opdateres hvert sekund, åbner appen ved tryk); startes/stoppes fra `MainViewModel` efter serverens aktive timer, og Android 13+ beder om `POST_NOTIFICATIONS` · 8 tests i `android/app/src/test/…/TimerNotificationTest.kt`; selve visningen skal bekræftes på telefonen |
+| Offline-kø: start/stop gemmes lokalt og synkes senere | 🟡 `OfflineQueue` gemmer handlinger i `SharedPreferences` med tidsstempel, og `TimerSync` afspiller dem ved næste vellykkede opkald: start+stop sendes som ét `POST /api/timelogs` med de oprindelige tider, enlig start/stop som `/api/timers/*`, netværksfejl lader resten ligge, og 4xx droppes så køen ikke låser · 13 tests i `OfflineQueueTest.kt` og `TimerSyncTest.kt`; flytilstand på telefonen mangler |
 | Release-signering med rigtig keystore i GitHub Secrets | ⬜ |
 | Arkivér gamle `humle93/socialpilot-android` | ⬜ afventer beslutning |
 

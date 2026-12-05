@@ -1,9 +1,13 @@
 package eu.humle.socialpilot
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,10 +38,15 @@ import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Android 13+: uden denne tilladelse kan timer-notifikationen ikke vises.
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF6366F1), secondary = Color(0xFF10B981))) {
                 val state by vm.state.collectAsStateWithLifecycle()
@@ -126,6 +135,10 @@ fun MainScreen(state: UiState, vm: MainViewModel) {
                             leadingIcon = { Box(Modifier.size(10.dp).clip(CircleShape).background(parseColor(p.color))) })
                     }
                 }
+            }
+            if (state.queued > 0) item {
+                Text("${state.queued} handling(er) venter på forbindelse og sendes automatisk",
+                    color = Color(0xFFF59E0B), style = MaterialTheme.typography.labelMedium)
             }
             if (state.projects.isEmpty() && !state.loading) item { Text("Ingen projekter endnu — tryk + for at oprette et.", color = Color.Gray) }
             state.selected?.let { p ->

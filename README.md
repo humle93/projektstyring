@@ -94,4 +94,13 @@ API-dokumentation: `http://<server>:8000/docs`. Tests: `cd backend && python -m 
 
 Byg lokalt med Android Studio (åbn `android/`), eller hent APK fra GitHub Actions → seneste kørsel → Artifacts. Ved første start angives server-URL, fx `http://192.168.1.10:8000`.
 
+Den kørende timer vises som en vedvarende notifikation (`TimerService`, foreground service), så den kan
+ses uden at appen er åben — Android 13+ spørger om notifikations-tilladelse ved første start. Uden
+forbindelse til serveren gemmes start/stop lokalt i en offline-kø og sendes automatisk, næste gang appen
+kan nå serveren; blev både start og stop køet, registreres de som ét tidsinterval med de tidspunkter, du
+faktisk arbejdede. Køen ryddes ved log ud, så den ikke sendes til en anden konto.
+
+Unit-testene for notifikationsindhold og offline-kø kører uden telefon:
+`cd android && gradle testDebugUnitTest` (CI gør det samme).
+
 Release-builds signeres med debug-nøglen, indtil en keystore lægges i GitHub Secrets.
