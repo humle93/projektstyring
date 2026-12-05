@@ -162,6 +162,10 @@ flowchart TD
   telefonens boot: wake-lock, `crond` og backend. Backend startes kun, hvis `server.pid` fra en
   tidligere kørsel ikke længere lever; starten sker uden en subshell, så pid-filen peger på selve
   serveren. Forløbet logges i `boot.log`/`server.log` under `~/.local/state/projektstyring`.
+- `scripts/check-remote.sh` verificerer fjernadgangen i fem trin — `tailscale` i PATH, daemonens
+  `BackendState`, tailnet-IPv4, at MagicDNS-navnet slår op til netop den IP, og at `/api/health` svarer
+  på tailnet-adressen (ikke localhost). Hvert led har sin egen exit-kode (10–14), `--json` giver
+  maskinlæsbar status, og alle kald har timeout, så en hængende daemon ikke blokerer.
 - Adgang fra andre enheder sker på telefonens LAN-IP (`http://192.168.x.x:8000`); appen spørger
   efter server-URL ved første start.
 - Skal tjenesten nås udefra, anbefales Tailscale frem for at åbne porte i routeren.

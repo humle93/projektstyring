@@ -93,6 +93,37 @@ så to boots ikke giver to servere. Hvad der skete ved boot står i
 Det kræver **Termux:Boot** fra F-Droid, åbnet én gang — Android kører kun filer i `~/.termux/boot`,
 hvis appen er installeret og har fået lov.
 
+### Adgang udefra med Tailscale
+
+Tailscale giver telefonen og de andre enheder en privat adresse i samme tailnet, så backend kan nås
+uden at åbne porte i routeren.
+
+På telefonen:
+
+```bash
+pkg install tailscale curl      # tailscaled + curl til kontrollen
+tailscaled &                    # eller start Tailscale-appen og log ind
+tailscale up                    # log ind; MagicDNS skal være slået til i admin-konsollen
+./scripts/install-boot.sh       # starter backend (og crond) ved boot
+./scripts/check-remote.sh       # 0 = alt grønt
+```
+
+Kontrollen går gennem de fem led, en fjernadgang kræver, og stopper ved det første, der mangler:
+
+| Exit | Betydning |
+|---|---|
+| 0 | Alt grønt — backend svarer på tailnet-adressen |
+| 2 | Ukendt argument |
+| 10 | `tailscale` findes ikke i PATH |
+| 11 | `tailscale status` svarer ikke, eller `BackendState` er ikke `Running` |
+| 12 | Enheden har ingen tailnet-IPv4 (ikke logget ind) |
+| 13 | MagicDNS-navnet slår ikke op til tailnet-IP'en |
+| 14 | Backendens port svarer ikke på tailnet-IP'en (lytter den på `0.0.0.0`?) |
+
+Porten tjekkes på **tailnet-IP'en** (`http://<tailnet-ip>:8000/api/health`), ikke localhost, så et
+grønt svar betyder, at en anden enhed i tailnettet kan nå dashboardet. `--json` giver maskinlæsbar
+status (fx til en cron-linje), og `PORT`/`TIMEOUT` ændrer port og tålmodighed pr. kald.
+
 Første besøg opretter administrator-kontoen; derefter er registrering lukket (`PS_ALLOW_REGISTER=1` åbner den igen).
 
 | Miljøvariabel | Standard | |
