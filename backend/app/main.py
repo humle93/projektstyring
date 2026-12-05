@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -14,7 +15,7 @@ from pydantic import BaseModel, Field
 from .auth import (CurrentUser, TooManyAttempts, clear_login_attempts, create_session, delete_session,
                    ensure_login_allowed, hash_password, purge_expired_sessions, register_failed_login,
                    verify_password)
-from .db import get_conn, init_db, schema_version
+from .db import get_conn, health_status, init_db
 
 app = FastAPI(title="Projektstyring API", version="0.2.0")
 
@@ -152,7 +153,18 @@ def log_with_seconds(conn, log_id: int, user_id: int) -> dict:
 # ---------- System ----------
 @app.get("/api/health")
 def health():
-    return {"ok": True, "time": now_iso(), "schema_version": schema_version()}
+    """Readiness uden login: 200 kun når databasen kan læses og skemaet matcher koden."""
+    status = health_status()
+    return JSONResponse(
+        status_code=200 if status["ok"] else 503,
+        content={
+            "ok": status["ok"],
+            "time": now_iso(),
+            "schema_version": status["schema_version"],
+            "expected_schema_version": status["expected_schema_version"],
+            "database": status["problem"] or "ok",
+        },
+    )
 
 
 # ---------- Auth ----------

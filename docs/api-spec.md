@@ -23,12 +23,21 @@ Interaktiv dokumentation: `/docs` (Swagger UI) og `/redoc`. OpenAPI-skema: `/ope
 | 404 | Findes ikke / ikke din |
 | 409 | Konflikt (fx ingen aktiv timer, brugernavn optaget) |
 | 429 | For mange loginforsøg — vent det antal sekunder, `Retry-After` angiver |
+| 503 | Databasen eller skemaet er ikke klar (kun `/api/health`) |
 
 ## System
 
 ### `GET /api/health`
-Uden auth. → `{"ok": true, "time": "...", "schema_version": 3}` — `schema_version` er højeste
-kørte migrering.
+Uden auth. Readiness-tjek, som `check-remote.sh` og boot-scriptet bruger.
+
+```json
+{"ok": true, "time": "2026-12-05T15:00:00+00:00", "schema_version": 3,
+ "expected_schema_version": 3, "database": "ok"}
+```
+`schema_version` er højeste kørte migrering, `expected_schema_version` er den kode, der kører, og
+`database` er `"ok"`, når filen kan læses. Ellers svarer endpointet `503` med `ok: false` og en dansk
+forklaring i `database`: filen er væk eller tom, er ikke en database, kan ikke åbnes, eller skemaet er
+ældre eller nyere end koden (fx en gendannet backup under en kørende server).
 
 ## Auth
 

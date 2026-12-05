@@ -172,6 +172,36 @@ def schema_version() -> int:
             return 0
     return int(row["version"] or 0)
 
+def health_status() -> dict:
+    """Kort svar til ``/api/health``: kan databasen læses, og matcher skemaet koden?
+
+    Returnerer altid et svar; ``ok`` er False med en dansk ``problem``-tekst, når
+    filen mangler, er korrupt, tom eller har et andet skema end ``MIGRATIONS``.
+    Bruges som readiness-tjek, så en halvstartet eller gendannet backend opdages,
+    uden at nogen skal logge ind.
+    """
+    expected = max((version for version, _, _ in MIGRATIONS), default=0)
+    try:
+        with get_conn() as conn:
+            row = conn.execute("SELECT MAX(version) AS version FROM schema_migrations").fetchone()
+            version = int((row["version"] if row else 0) or 0)
+    except sqlite3.OperationalError as exc:
+        if "no such table" in str(exc):
+            problem = "databasen er tom (schema_migrations mangler) — start backend igen, så migreringerne kører"
+        else:
+            problem = f"databasen kan ikke åbnes ({exc})"
+        return {"ok": False, "schema_version": 0, "expected_schema_version": expected, "problem": problem}
+    except sqlite3.Error as exc:
+        return {"ok": False, "schema_version": 0, "expected_schema_version": expected,
+                "problem": f"databasen kan ikke læses ({exc})"}
+    if version == expected:
+        return {"ok": True, "schema_version": version, "expected_schema_version": expected, "problem": None}
+    if version < expected:
+        problem = f"skema {version}, koden har {expected} — start backend igen, så migreringerne kører"
+    else:
+        problem = f"skema {version}, men koden kender kun {expected} — gendan en backup fra samme version"
+    return {"ok": False, "schema_version": version, "expected_schema_version": expected, "problem": problem}
+
 
 def init_db() -> None:
     with get_conn() as conn:

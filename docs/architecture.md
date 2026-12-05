@@ -183,6 +183,10 @@ flowchart TD
   `BackendState`, tailnet-IPv4, at MagicDNS-navnet slår op til netop den IP, og at `/api/health` svarer
   på tailnet-adressen (ikke localhost). Hvert led har sin egen exit-kode (10–14), `--json` giver
   maskinlæsbar status, og alle kald har timeout, så en hængende daemon ikke blokerer.
+- `GET /api/health` er readiness uden login: `200` kun når databasen kan læses og skemaet matcher
+  `MIGRATIONS`; ellers `503` med `ok: false` og en dansk `database`-tekst. `db.health_status()` skelner
+  mellem filen væk/tom, korrupt/ikke åbnbar og skema før eller efter koden, så et halvstartet eller
+  gendannet system ikke meldes grønt af `check-remote.sh`.
 - `scripts/doctor.sh` (`backend/app/doctor.py`) samler den lokale kontrol i ét kald:
   python og backend-afhængigheder, databasefilens `integrity_check`, skema-version mod
   `MIGRATIONS`, at `backup.sh`/`restore.sh` er kørbare, og at der findes en intakt backup.

@@ -104,6 +104,13 @@ integritetskontrolleret). Hvert problem skrives med den kommando, der retter det
 `pip install -r backend/requirements.txt`, `./backend/run.sh` eller
 `./scripts/restore.sh --backup <fil>`. `PS_DB_PATH` og `PS_BACKUP_DIR` bestemmer, hvad der tjekkes.
 
+### Readiness uden login
+
+`GET /api/health` svarer kun `200`, når databasen kan læses og skemaet matcher koden; ellers `503`
+med `ok: false` og en dansk forklaring i `database` (filen er væk, er ikke en database, kan ikke
+åbnes, er tom, eller skemaet er ældre eller nyere end koden). Det er samme svar, `check-remote.sh`
+bruger, så en halvstartet eller gendannet backend bliver ikke meldt grøn — heller ikke bag Tailscale.
+
 ### Autostart ved boot (Termux:Boot)
 
 Efter en genstart af telefonen kan backend, cron og wake-lock starte af sig selv:
