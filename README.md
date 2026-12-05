@@ -33,12 +33,18 @@ Stier sættes med `LOCAL_DIR` og `REMOTE`. `pull` spejler Drive, så lokale file
 
 Scriptet er idempotent, rører ikke andre cron-linjer og markerer sine egne med `# projektstyring`.
 I Termux kræver det `pkg install cronie` og en kørende `crond`; på Debian/Ubuntu `sudo apt install cron`.
-Vil du hellere skrive linjerne selv, er de:
+Hver linje kalder ét job i `scripts/run-scheduled.sh`:
 
 ```
-0 * * * * /sti/til/projektstyring/scripts/sync.sh push
-15 3 * * * /sti/til/projektstyring/scripts/backup.sh && /sti/til/projektstyring/scripts/sync.sh push
+0 * * * * /sti/til/projektstyring/scripts/run-scheduled.sh sync
+15 3 * * * /sti/til/projektstyring/scripts/run-scheduled.sh daily
 ```
+
+`sync` sender ændringerne til Drive; `daily` tager først en SQLite-backup og sender den med i samme
+push. Jobbet skriver til `~/.local/state/projektstyring/scheduled-<dato>.log` og efterlader sin seneste
+kørsel i `last_scheduled.json` (`status`, `job`, `message`, `time`) — så kan man bagefter se, om et
+klokkeslæt faktisk kørte, også når det kørte uden terminal. Backup- og sync-scripts kaldes med `bash`,
+så de virker uanset filernes eksekverings-bit.
 
 ### Daglig SQLite-backup
 

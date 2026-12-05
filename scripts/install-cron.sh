@@ -11,8 +11,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SYNC="$REPO_DIR/scripts/sync.sh"
-BACKUP="$REPO_DIR/scripts/backup.sh"
+SCHEDULE="$REPO_DIR/scripts/run-scheduled.sh"
 TAG="# projektstyring"
 CRONTAB="${CRONTAB:-crontab}"
 
@@ -58,8 +57,8 @@ kept="$(printf '%s\n' "$current" | grep -vF "$TAG" | sed -e :a -e '/^\n*$/{$d;N;
 new="$kept"
 if [[ "$mode" == "install" ]]; then
   additions=$(printf '%s\n' \
-    "0 * * * * $SYNC push $TAG" \
-    "15 3 * * * $BACKUP && $SYNC push $TAG")
+    "0 * * * * $SCHEDULE sync $TAG" \
+    "15 3 * * * $SCHEDULE daily $TAG")
   if [[ -n "$new" ]]; then
     new="$new"$'\n'"$additions"
   else
@@ -75,7 +74,7 @@ fi
 printf '%s\n' "$new" | "$CRONTAB" -
 
 if [[ "$mode" == "install" ]]; then
-  printf 'Installeret i crontabben:\n  0 * * * *   %s push\n  15 3 * * *  %s && %s push\n' "$SYNC" "$BACKUP" "$SYNC"
+  printf 'Installeret i crontabben:\n  0 * * * *   %s sync\n  15 3 * * *  %s daily\n' "$SCHEDULE" "$SCHEDULE"
 else
   printf 'Projektstyring-linjerne er fjernet fra crontabben.\n'
 fi

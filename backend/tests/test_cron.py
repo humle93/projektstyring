@@ -42,8 +42,8 @@ def test_install_adds_hourly_sync_and_daily_backup(tmp_path):
     lines = store.read_text(encoding="utf-8").splitlines()
     assert lines[:2] == ["# eksisterende", "0 5 * * * echo hej"]  # fremmede linjer urørt
     assert _ours(store) == [
-        f"0 * * * * {SCRIPT.parent}/sync.sh push {TAG}",
-        f"15 3 * * * {SCRIPT.parent}/backup.sh && {SCRIPT.parent}/sync.sh push {TAG}",
+        f"0 * * * * {SCRIPT.parent}/run-scheduled.sh sync {TAG}",
+        f"15 3 * * * {SCRIPT.parent}/run-scheduled.sh daily {TAG}",
     ]
 
 
@@ -79,7 +79,7 @@ def test_dry_run_changes_nothing(tmp_path):
     r = _run(env, "--dry-run")
 
     assert r.returncode == 0, r.stderr
-    assert "sync.sh push" in r.stdout and "backup.sh" in r.stdout
+    assert "run-scheduled.sh sync" in r.stdout and "run-scheduled.sh daily" in r.stdout
     assert store.read_text(encoding="utf-8") == "0 5 * * * echo hej\n"
 
 

@@ -19,7 +19,7 @@ kræver telefonen, rclone-adgang eller et valg om branch-beskyttelse. Den daglig
 | 1.2 | Sync-script med stier, logning, fejlhåndtering ved afbrudt forbindelse | ✅ `scripts/sync.sh` |
 | 1.2 | Manuel test af `check`, `push`, `pull`, `DRY_RUN` og fejlsti | 🟡 testet med rclone 1.76 mod lokal remote — Google-auth mangler stadig |
 | 1.2 | `pull` gemmer slettede/overskrevne lokale filer i `local-trash/` | ✅ |
-| 1.3 | Automatisk kørsel (cron / Termux `crond`) | 🟡 `scripts/install-cron.sh` installerer time-sync og daglig backup+sync idempotent, med `--dry-run`, `--remove` og dansk hjælp til manglende cron · 7 tests i `backend/tests/test_cron.py`; selve kørslen skal bekræftes på maskinen/telefonen (`crontab -l` og en kørende `crond`) |
+| 1.3 | Automatisk kørsel (cron / Termux `crond`) | 🟡 `scripts/install-cron.sh` installerer time-sync og daglig backup+sync idempotent, med `--dry-run`, `--remove` og dansk hjælp til manglende cron · 7 tests i `backend/tests/test_cron.py`; hver linje kalder `scripts/run-scheduled.sh sync|daily`, som logger til `scheduled-<dato>.log`, skriver `last_scheduled.json`, stopper dagjobbet hvis backuppen fejler og er testet end to end mod rigtig SQLite + rclone-stub (backup+push, fejlstop, exit-koder) · 8 tests i `backend/tests/test_scheduled.py`; selve klokkeslættet skal bekræftes på maskinen/telefonen (`crontab -l` og en kørende `crond`) |
 | 1.4 | Daglig backup-kopi af SQLite (`sqlite3 db ".backup ..."`) ind i den synkroniserede mappe — aldrig den levende db-fil | ✅ `backend/app/backup.py` + `scripts/backup.sh` (SQLite backup-API, atomisk, 14 dages retention) · 9 tests i `backend/tests/test_backup.py` |
 
 ## Fase 2 — GitHub Repository

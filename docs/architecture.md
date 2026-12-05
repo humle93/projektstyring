@@ -144,6 +144,10 @@ flowchart TD
 - `bisync` kræver `--resync` første gang og bruges til reel tovejs-synkronisering.
 - Lås (`flock`) forhindrer samtidige kørsler; gentagelser sker med eksponentiel pause.
 - `.git`, `node_modules`, `__pycache__` og `*.tmp` udelades.
+- Cron-linjerne kalder ét job: `scripts/run-scheduled.sh sync|daily`. `daily` tager backup først og
+  stopper uden at synkronisere, hvis backup fejler; begge skriver `scheduled-<dato>.log` og
+  `last_scheduled.json` (status, job, besked, tid), så en kørsel uden terminal kan verificeres.
+  Ukendt job → exit 2, fejlet job → exit 1.
 - **SQLite-filen synkroniseres ikke levende.** WAL-filen er ikke konsistent under skrivning.
   `scripts/backup.sh` (`backend/app/backup.py`) tager en kopi med SQLites backup-API — samme
   mekanisme som `sqlite3 db ".backup ..."` — skriver den atomisk til `backups/` i `LOCAL_DIR` og
