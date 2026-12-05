@@ -158,6 +158,10 @@ flowchart TD
 - `backend/run.sh` starter uvicorn på `0.0.0.0:8000`.
 - `pkg install python python-pydantic` undgår at kompilere pydantic-core på telefonen.
 - `termux-wake-lock` holder processen kørende, når skærmen slukkes.
+- `scripts/install-boot.sh` lægger `~/.termux/boot/projektstyring.sh`, som Termux:Boot kører ved
+  telefonens boot: wake-lock, `crond` og backend. Backend startes kun, hvis `server.pid` fra en
+  tidligere kørsel ikke længere lever; starten sker uden en subshell, så pid-filen peger på selve
+  serveren. Forløbet logges i `boot.log`/`server.log` under `~/.local/state/projektstyring`.
 - Adgang fra andre enheder sker på telefonens LAN-IP (`http://192.168.x.x:8000`); appen spørger
   efter server-URL ved første start.
 - Skal tjenesten nås udefra, anbefales Tailscale frem for at åbne porte i routeren.

@@ -52,7 +52,7 @@ kræver telefonen, rclone-adgang eller et valg om branch-beskyttelse. Den daglig
 | Automatiske tests + CI | ✅ grøn i Actions |
 | Verificeret med rigtig uvicorn-server (login, projekt, opgave, timer start/stop, 401) | ✅ |
 | Kørsel i Termux (`run.sh`, `termux-wake-lock`) | 🟡 skal testes på telefonen |
-| Autostart ved boot (Termux:Boot) | ⬜ |
+| Autostart ved boot (Termux:Boot) | 🟡 `scripts/install-boot.sh` lægger `~/.termux/boot/projektstyring.sh` (755) med `--dry-run` og `--remove`; ved boot sætter den wake-lock, starter `crond` og starter backend, hvis `server.pid` ikke længere lever — uden subshell, så pid-filen peger på serveren selv; forløbet logges i `boot.log`/`server.log` · 6 tests i `backend/tests/test_boot.py` kører installeren og det genererede script mod stubbe for `termux-wake-lock`, `crond` og `python` (dobbelt boot starter ikke to servere) · `backend/run.sh` var `100644` og kunne ikke køres som `./run.sh` — nu 755 · mangler: Termux:Boot installeret og åbnet på telefonen samt en rigtig genstart |
 | Adgang udefra (Tailscale e.l.) uden at åbne porte | ⬜ |
 | Simpel migrations-mekanisme til skemaændringer | ✅ `schema_migrations` + `MIGRATIONS` i `backend/app/db.py`, køres ved opstart · 3 tests i `backend/tests/test_migrations.py` |
 

@@ -75,6 +75,24 @@ git clone https://github.com/humle93/projektstyring && cd projektstyring/backend
 ```
 `python-pydantic` fra Termux-repoet undgår at bygge pydantic-core (Rust) på telefonen. Hold den kørende med `termux-wake-lock`.
 
+### Autostart ved boot (Termux:Boot)
+
+Efter en genstart af telefonen kan backend, cron og wake-lock starte af sig selv:
+
+```bash
+./scripts/install-boot.sh            # læg ~/.termux/boot/projektstyring.sh
+./scripts/install-boot.sh --dry-run  # vis scriptet, der ville blive lagt
+./scripts/install-boot.sh --remove   # fjern kun vores fil
+```
+
+Scriptet starter `termux-wake-lock`, `crond` (så cron-linjerne fra `install-cron.sh` faktisk kører)
+og `backend/run.sh` — sidstnævnte kun, hvis `~/.local/state/projektstyring/server.pid` stadig lever,
+så to boots ikke giver to servere. Hvad der skete ved boot står i
+`~/.local/state/projektstyring/boot.log` og serverens output i `server.log`.
+
+Det kræver **Termux:Boot** fra F-Droid, åbnet én gang — Android kører kun filer i `~/.termux/boot`,
+hvis appen er installeret og har fået lov.
+
 Første besøg opretter administrator-kontoen; derefter er registrering lukket (`PS_ALLOW_REGISTER=1` åbner den igen).
 
 | Miljøvariabel | Standard | |
