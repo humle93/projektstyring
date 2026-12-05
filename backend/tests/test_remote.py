@@ -1,8 +1,8 @@
 """Fase 3.2: check-remote.sh skal bevise fjernadgang — og fejle ærligt.
 
-Testene lægger stub-binærer for `tailscale`, `getent` og `curl` i PATH og kører
-det rigtige script som proces, så både den grønne vej, hver fejlvej, exit-koderne
-og timeouten (et kald der ikke svarer) bliver dækket.
+Testene lægger stub-binærer for `tailscale`, `getent`, `curl` og `python3` i PATH
+og kører det rigtige script som proces, så både den grønne vej, hver fejlvej,
+exit-koderne, TCP-fallback'en uden curl og timeouten bliver dækket.
 """
 import json
 import os
@@ -40,6 +40,12 @@ printf '%s\\n' "$*" >> "${CURL_LOG:?}"
 exit 0
 """
 
+PYTHON3 = """#!/usr/bin/env bash
+printf '%s\\n' "$*" >> "${PY3_LOG:?}"
+[[ "${PY3_EXIT:-0}" == "0" ]] || exit "${PY3_EXIT}"
+exit 0
+"""
+
 BASE_PATH = "/usr/bin:/bin"
 
 
@@ -60,12 +66,28 @@ def _env(tmp_path, with_tailscale=True):
         "PATH": f"{bin_dir}:{BASE_PATH}",
         "HOME": str(tmp_path),
         "CURL_LOG": str(tmp_path / "curl.log"),
+        "PY3_LOG": str(tmp_path / "py3.log"),
     }
     return env
 
 
 def _run(env, *args):
     return subprocess.run([BASH, str(SCRIPT), *args], capture_output=True, text=True, env=env)
+
+
+def _minbin(tmp_path, with_python3=True):
+    """PATH uden curl: kun de værktøjer scriptet selv bruger (og evt. en python3-stub)."""
+    minbin = tmp_path / "minbin"
+    minbin.mkdir(exist_ok=True)
+    for tool in ("sed", "grep", "head", "tr", "awk", "timeout", "env", "bash", "sleep"):
+        (minbin / tool).symlink_to(f"/usr/bin/{tool}")
+    for stub in ("tailscale", "getent"):
+        (minbin / stub).write_text((tmp_path / "bin" / stub).read_text(encoding="utf-8"), encoding="utf-8")
+        (minbin / stub).chmod(0o755)
+    if with_python3:
+        (minbin / "python3").write_text(PYTHON3, encoding="utf-8")
+        (minbin / "python3").chmod(0o755)
+    return minbin
 
 
 def _curl_calls(tmp_path):
@@ -195,21 +217,39 @@ def test_port_der_ikke_svarer_giver_exit_14(tmp_path):
     assert "http://100.101.102.103:8000/api/health svarer ikke" in r.stdout
 
 
-def test_manglende_curl_giver_exit_14(tmp_path):
+def test_uden_curl_falder_tilbage_til_tcp_tjek(tmp_path):
     env = _env(tmp_path)
-    minbin = tmp_path / "minbin"
-    minbin.mkdir()
-    for tool in ("sed", "grep", "head", "tr", "awk", "timeout", "env", "bash", "sleep"):
-        (minbin / tool).symlink_to(f"/usr/bin/{tool}")
-    for stub in ("tailscale", "getent"):
-        (minbin / stub).write_text((tmp_path / "bin" / stub).read_text(encoding="utf-8"), encoding="utf-8")
-        (minbin / stub).chmod(0o755)
-    env["PATH"] = str(minbin)
+    env["PATH"] = str(_minbin(tmp_path))
+
+    r = _run(env)
+
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "TCP 100.101.102.103:8000 svarer" in r.stdout
+    assert "Fjernadgang virker" in r.stdout
+    call = (tmp_path / "py3.log").read_text(encoding="utf-8")
+    assert "socket.create_connection" in call
+    assert call.rstrip().endswith("100.101.102.103 8000 5"), call
+
+
+def test_tcp_fallback_der_ikke_svarer_giver_exit_14(tmp_path):
+    env = _env(tmp_path)
+    env["PATH"] = str(_minbin(tmp_path))
+    env["PY3_EXIT"] = "1"
 
     r = _run(env)
 
     assert r.returncode == 14, r.stdout + r.stderr
-    assert "curl findes ikke" in r.stdout
+    assert "TCP 100.101.102.103:8000 svarer ikke" in r.stdout
+
+
+def test_hverken_curl_eller_python_giver_exit_14(tmp_path):
+    env = _env(tmp_path)
+    env["PATH"] = str(_minbin(tmp_path, with_python3=False))
+
+    r = _run(env)
+
+    assert r.returncode == 14, r.stdout + r.stderr
+    assert "hverken curl eller python3" in r.stdout
 
 
 def test_help_og_ukendt_argument(tmp_path):

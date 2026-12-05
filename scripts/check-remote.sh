@@ -122,15 +122,24 @@ fi
 add "magicdns" "ok" "$name -> $ip"
 
 # 5. Svarer backend på tailnet-adressen (ikke kun localhost)?
-if ! command -v curl >/dev/null 2>&1; then
-  add "port" "fejl" "curl findes ikke (pkg install curl)"
-  finish 14
-fi
+# curl giver et rigtigt HTTP-svar; uden curl nøjes vi med et rent TCP-tjek via
+# python3, så kontrollen ikke fejler på et manglende værktøj alene.
 url="http://$ip:$PORT/api/health"
-if ! timeout $((TIMEOUT + 2)) curl -fsS --max-time "$TIMEOUT" -o /dev/null "$url" 2>/dev/null; then
-  add "port" "fejl" "$url svarer ikke (kører backend, og lytter den på 0.0.0.0:$PORT?)"
+if command -v curl >/dev/null 2>&1; then
+  if ! timeout $((TIMEOUT + 2)) curl -fsS --max-time "$TIMEOUT" -o /dev/null "$url" 2>/dev/null; then
+    add "port" "fejl" "$url svarer ikke (kører backend, og lytter den på 0.0.0.0:$PORT?)"
+    finish 14
+  fi
+  add "port" "ok" "$url svarer"
+elif command -v python3 >/dev/null 2>&1; then
+  if ! timeout $((TIMEOUT + 2)) python3 -c 'import socket,sys; socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=float(sys.argv[3])).close()' "$ip" "$PORT" "$TIMEOUT" 2>/dev/null; then
+    add "port" "fejl" "TCP $ip:$PORT svarer ikke (kører backend, og lytter den på 0.0.0.0:$PORT?)"
+    finish 14
+  fi
+  add "port" "ok" "TCP $ip:$PORT svarer (curl findes ikke, så kun forbindelsen er tjekket)"
+else
+  add "port" "fejl" "hverken curl eller python3 findes (pkg install curl)"
   finish 14
 fi
-add "port" "ok" "$url svarer"
 
 finish 0

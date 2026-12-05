@@ -121,8 +121,10 @@ Kontrollen går gennem de fem led, en fjernadgang kræver, og stopper ved det f�
 | 14 | Backendens port svarer ikke på tailnet-IP'en (lytter den på `0.0.0.0`?) |
 
 Porten tjekkes på **tailnet-IP'en** (`http://<tailnet-ip>:8000/api/health`), ikke localhost, så et
-grønt svar betyder, at en anden enhed i tailnettet kan nå dashboardet. `--json` giver maskinlæsbar
-status (fx til en cron-linje), og `PORT`/`TIMEOUT` ændrer port og tålmodighed pr. kald.
+grønt svar betyder, at en anden enhed i tailnettet kan nå dashboardet. Findes `curl` ikke, falder
+kontrollen tilbage til et rent TCP-tjek via `python3` (kun forbindelsen, ikke HTTP-svaret); mangler
+begge, eller svarer forbindelsen ikke, er exit 14. `--json` giver maskinlæsbar status (fx til en
+cron-linje), og `PORT`/`TIMEOUT` ændrer port og tålmodighed pr. kald.
 
 Første besøg opretter administrator-kontoen; derefter er registrering lukket (`PS_ALLOW_REGISTER=1` åbner den igen).
 
