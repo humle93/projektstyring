@@ -18,10 +18,12 @@ SCRIPT = ROOT / "scripts" / "install-boot.sh"
 
 WAKE_LOG = """#!/usr/bin/env bash
 echo "wake-lock $*" >> "${STUB_LOG:?}"
+exit "${WAKE_RC:-0}"
 """
 
 CROND = """#!/usr/bin/env bash
 echo "crond $*" >> "${STUB_LOG:?}"
+exit "${CROND_RC:-0}"
 """
 
 PYTHON_STUB = """#!/usr/bin/env bash
@@ -47,13 +49,13 @@ fi
 """
 
 
-def _env(tmp_path, codes=("200",), health_timeout="10"):
+def _env(tmp_path, codes=("200",), health_timeout="10", tools=None, wake_rc=0, crond_rc=0):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
-    stubs = (("termux-wake-lock", WAKE_LOG), ("crond", CROND), ("python", PYTHON_STUB), ("python3", PYTHON3_STUB))
-    for name, body in stubs:
+    bodies = {"termux-wake-lock": WAKE_LOG, "crond": CROND, "python": PYTHON_STUB, "python3": PYTHON3_STUB}
+    for name in (bodies if tools is None else tools):
         path = bin_dir / name
-        path.write_text(body, encoding="utf-8")
+        path.write_text(bodies[name], encoding="utf-8")
         path.chmod(0o755)
     codes_file = tmp_path / "health-codes"
     codes_file.write_text("\n".join(codes) + "\n", encoding="utf-8")
@@ -66,6 +68,8 @@ def _env(tmp_path, codes=("200",), health_timeout="10"):
         "HEALTH_CODES": str(codes_file),
         "HEALTH_STATE": str(tmp_path / "health-calls"),
         "PS_BOOT_HEALTH_TIMEOUT": health_timeout,
+        "WAKE_RC": str(wake_rc),
+        "CROND_RC": str(crond_rc),
     }
 
 
@@ -262,3 +266,102 @@ def test_boot_health_timeout_begraenser_ventetiden(tmp_path):
     assert elapsed < 10
     assert "'000'" in _boot_log(tmp_path)
     assert len(_probes(tmp_path)) >= 2
+
+
+# ---------------------------------------------------------------------------
+# Nedgradering: scriptet kører også uden Termux-værktøjerne, og det må ikke
+# afhænge af miljøet det startes i. Termux:Boot starter det uden terminal.
+# ---------------------------------------------------------------------------
+
+def _run_installed(env, cwd=None):
+    target = Path(env["HOME"]) / ".termux" / "boot" / "projektstyring.sh"
+    kwargs = {"cwd": cwd} if cwd else {}
+    return subprocess.run(["bash", str(target)], capture_output=True, text=True, env=env, **kwargs)
+
+
+def _stop_server(tmp_path):
+    pidfile = _state(tmp_path) / "server.pid"
+    if pidfile.exists():
+        try:
+            os.kill(int(pidfile.read_text(encoding="utf-8").strip()), signal.SIGTERM)
+        except (ValueError, ProcessLookupError):
+            pass
+
+
+def _clean_env(env):
+    """Kun det scriptet selv må kræve — som en boot uden terminal og uden shell-rc."""
+    keys = ("PATH", "HOME", "STUB_LOG", "PY_LOG", "PY3_LOG", "HEALTH_CODES", "HEALTH_STATE",
+            "PS_BOOT_HEALTH_TIMEOUT", "WAKE_RC", "CROND_RC")
+    return {key: env[key] for key in keys}
+
+
+def test_boot_koerer_i_et_reent_miljoe(tmp_path):
+    env = _env(tmp_path)
+    assert _run(env).returncode == 0
+
+    try:
+        r = _run_installed(_clean_env(env), cwd="/")
+
+        assert r.returncode == 0, r.stderr
+        boot_log = _boot_log(tmp_path)
+        assert "wake-lock: sat" in boot_log
+        assert "crond: startet" in boot_log
+        assert "server: startet" in boot_log
+        assert "server: klar (/api/health svarede 200)" in boot_log
+        assert "uvicorn app.main:app" in (tmp_path / "python.log").read_text(encoding="utf-8")
+    finally:
+        _stop_server(tmp_path)
+
+
+def test_boot_fortsaetter_uden_termux_vaerktoejer(tmp_path):
+    # Uden Termux findes hverken termux-wake-lock eller crond. Boot skal logge
+    # det og stadig starte backend og vente på grønt /api/health.
+    env = _env(tmp_path, tools=("python", "python3"))
+    assert _run(env).returncode == 0
+
+    try:
+        r = _run_installed(env)
+
+        assert r.returncode == 0, r.stderr
+        boot_log = _boot_log(tmp_path)
+        assert "wake-lock: findes ikke (kun Termux)" in boot_log
+        assert "crond: findes ikke (pkg install cronie)" in boot_log
+        assert "server: klar (/api/health svarede 200)" in boot_log
+        assert not (tmp_path / "stubs.log").exists()  # hverken wake-lock eller crond blev kaldt
+    finally:
+        _stop_server(tmp_path)
+
+
+def test_boot_logger_wake_lock_og_crond_fejl_og_fortsaetter(tmp_path):
+    # Wake-lock kan afvises og crond kan allerede køre; ingen af dem må stoppe boot.
+    env = _env(tmp_path, wake_rc=1, crond_rc=1)
+    assert _run(env).returncode == 0
+
+    try:
+        r = _run_installed(env)
+
+        assert r.returncode == 0, r.stderr
+        boot_log = _boot_log(tmp_path)
+        assert "wake-lock: fejlede" in boot_log
+        assert "crond: kørte muligvis allerede" in boot_log
+        assert "server: klar (/api/health svarede 200)" in boot_log
+    finally:
+        _stop_server(tmp_path)
+
+
+def test_boot_uden_python3_kan_ikke_maale_health(tmp_path):
+    # Termux har python3, men en minimal maskine har det måske ikke: uden
+    # probe-værktøjet bliver svaret 000, og boot må ikke melde backend klar.
+    env = _env(tmp_path, tools=("python",), health_timeout="2")
+    assert _run(env).returncode == 0
+
+    try:
+        r = _run_installed(env)
+
+        assert r.returncode == 1
+        boot_log = _boot_log(tmp_path)
+        assert "server: startet" in boot_log
+        assert "'000'" in boot_log and "ikke klar" in boot_log
+        assert "server: klar" not in boot_log
+    finally:
+        _stop_server(tmp_path)
