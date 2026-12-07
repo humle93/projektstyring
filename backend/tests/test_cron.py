@@ -108,3 +108,62 @@ def test_usage_errors(tmp_path):
     assert _run(env, "--help").returncode == 0
     assert "--remove" in _run(env, "--help").stdout
     assert _run(env, "--findes-ikke").returncode == 2
+
+
+# --- 1.3: den installerede linje skal også køre i croms minimale miljø ---------
+
+import json
+import sys
+
+ROOT = SCRIPT.parents[1]
+RUN_SCHEDULED = ROOT / "scripts" / "run-scheduled.sh"
+BACKEND = ROOT / "backend"
+
+RCLONE_STUB = """#!/usr/bin/env bash
+printf '%s\\n' "$*" >> "${RCLONE_LOG:?}"
+exit 0
+"""
+
+
+def test_den_installerede_linje_koerer_i_crons_minimale_miljoe(tmp_path):
+    """Cron starter jobbet med /bin/sh, fra cwd=/, uden shell-rc og uden venv.
+
+    Testen tager den linje, install-cron.sh faktisk skriver, og kører dens
+    kommando i netop det miljø — så en afhængighed af brugerens interaktive
+    PATH eller arbejdsmappe bliver rød.
+    """
+    env, store = _env(tmp_path)
+    _run(env)
+    daily = [line for line in _ours(store) if " daily " in line][0]
+    command = " ".join(daily.split()[5:]).replace(f" {TAG}", "")
+
+    bin_dir = tmp_path / "cron-bin"
+    bin_dir.mkdir()
+    (bin_dir / "rclone").write_text(RCLONE_STUB, encoding="utf-8")
+    (bin_dir / "rclone").chmod(0o755)
+    db = tmp_path / "app.db"
+    subprocess.run(
+        [sys.executable, "-c", "from app.db import init_db; init_db()"],
+        cwd=BACKEND, env={"PATH": "/usr/bin:/bin", "PS_DB_PATH": str(db)}, check=True,
+    )
+    cron_env = {
+        "PATH": f"{bin_dir}:/usr/bin:/bin",
+        "HOME": str(tmp_path),
+        "SHELL": "/bin/sh",
+        "LOGNAME": "termux",
+        "LOCAL_DIR": str(tmp_path / "Projektstyring"),
+        "REMOTE": "fake:Projektstyring",
+        "LOG_DIR": str(tmp_path / "state"),
+        "PS_DB_PATH": str(db),
+        "PYTHON": sys.executable,
+        "RCLONE_LOG": str(tmp_path / "rclone.log"),
+        "MAX_RETRIES": "1",
+        "RETRY_WAIT": "0",
+    }
+
+    r = subprocess.run(["sh", "-c", command], env=cron_env, cwd="/", capture_output=True, text=True)
+
+    assert r.returncode == 0, r.stdout + r.stderr
+    status = json.loads((tmp_path / "state" / "last_scheduled.json").read_text(encoding="utf-8"))
+    assert status["status"] == "ok" and status["job"] == "daily"
+    assert list((tmp_path / "Projektstyring" / "backups").glob("projektstyring-*.db"))
