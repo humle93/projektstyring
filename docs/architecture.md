@@ -36,6 +36,7 @@ flowchart LR
 |---|---|---|
 | `frontend/index.html` | Dashboard, login, opgavetavle, live timere, tidslog og rapporter | Tailwind (lokalt bygget i `frontend/tailwind.css`), vanilla JS |
 | `backend/app/main.py` | REST-API, forretningslogik, statistik | FastAPI, Pydantic |
+| `backend/app/schemas.py` | Pydantic-modeller for hvert JSON-svar — feltnavnene i `/openapi.json` | Pydantic |
 | `backend/app/auth.py` | Passwords (PBKDF2) og sessioner | stdlib `hashlib`, `secrets` |
 | `backend/app/db.py` | Skema, migreringer og forbindelser | `sqlite3`, WAL |
 | `android/` | Mobil klient mod samme API | Kotlin, Compose, `HttpURLConnection` |
@@ -213,9 +214,13 @@ Release-builds signeres med debug-nøglen, indtil en rigtig keystore lægges i G
 `backend/tests/test_api_spec.py` holder `docs/api-spec.md` og `/openapi.json` i takt: hver
 `### METODE /sti`-overskrift skal findes i skemaet og omvendt, de dokumenterede statuskoder skal
 være erklæret på ruten (`/api/health` erklærer fx `503`, som den faktisk svarer), dokumenterede
-query-parametre skal findes, og login-kravet skal matche »undtagen …«-linjen i specen. Kontrakten
-dækker ruter, koder og parametre — ikke JSON-felterne, da svarene bygges som dicts uden
-response-modeller.
+query-parametre skal findes, og login-kravet skal matche »undtagen …«-linjen i specen. Ruterne
+svarer med modellerne i `backend/app/schemas.py` (`response_model`), så FastAPI validerer hvert svar
+og skriver felterne i skemaet; `backend/tests/test_api_fields.py` sammenligner hvert
+`Svar:`-eksempel med skemaet felt for felt (også lister og indlejrede objekter), kræver at hver rute
+dokumenterer sin svar-krop, og at svaret indeholder præcis de kolonner, databasen returnerer — så et
+felt ikke kan forsvinde lydløst i en model. CSV-ruten erklærer `text/csv` i stedet for et tomt
+JSON-skema.
 
 ## 8. Sikkerhedsnoter
 

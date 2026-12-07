@@ -9,6 +9,12 @@ dokumenterede statuskoder, query-parametrene og hvilke endpoints der kræver log
 uden overskrift her — eller en rute, der er fjernet fra koden men stadig står her — gør
 testsuiten rød.
 
+Feltniveauet er også dækket: svarene kommer fra Pydantic-modellerne i `backend/app/schemas.py`,
+så `/openapi.json` beskriver hvert felt. Hvert `Svar:`-eksempel nedenfor sammenlignes med skemaet
+— også i lister og indlejrede objekter — af `backend/tests/test_api_fields.py`; et felt, der kun
+findes i koden eller kun i eksemplet, gør testsuiten rød. `Request:`-eksempler er anmodninger til
+serveren.
+
 ## Konventioner
 
 - **Format:** JSON, `Content-Type: application/json`.
@@ -36,6 +42,7 @@ testsuiten rød.
 ### `GET /api/health`
 Uden auth. Readiness-tjek, som `check-remote.sh` og boot-scriptet bruger.
 
+Svar:
 ```json
 {"ok": true, "time": "2026-12-05T15:00:00+00:00", "schema_version": 3,
  "expected_schema_version": 3, "database": "ok"}
@@ -51,6 +58,7 @@ forklaring i `database`: filen er væk eller tom, er ikke en database, kan ikke 
 Uden auth. → `{"needs_setup": true}` — `true` når der endnu ikke findes brugere.
 
 ### `POST /api/auth/register` → 201
+Request:
 ```json
 {"username": "henning", "password": "min 8 tegn"}
 ```
@@ -58,6 +66,7 @@ Uden auth. → `{"needs_setup": true}` — `true` når der endnu ikke findes bru
 ellers `403`.
 
 ### `POST /api/auth/login`
+Request:
 ```json
 {"username": "henning", "password": "..."}
 ```
@@ -74,6 +83,7 @@ Sletter den aktuelle session.
 ## Projekter
 
 ### `GET /api/projects?include_archived=false`
+Svar:
 ```json
 [{
   "id": 1, "owner_id": 1, "name": "Steamgears", "description": "",
@@ -95,6 +105,7 @@ Sletter projektet med tilhørende opgaver og tidslogs (foreign keys).
 
 ### `GET /api/projects/{project_id}/tasks`
 → liste af opgaver, sorteret `doing` → `todo` → `done`.
+Svar:
 ```json
 [{"id": 7, "project_id": 1, "title": "Skriv artikel", "status": "todo",
   "due_date": "2026-11-20", "created_at": "...", "updated_at": "..."}]
@@ -111,14 +122,17 @@ Sletter projektet med tilhørende opgaver og tidslogs (foreign keys).
 ## Timere og tidslog
 
 ### `GET /api/timers/active`
+Svar:
 ```json
-{"active": {"id": 3, "project_id": 1, "project_name": "Steamgears",
-  "task_id": 7, "task_title": "Skriv artikel", "started_at": "...", "stopped_at": null},
+{"active": {"id": 3, "user_id": 1, "project_id": 1, "project_name": "Steamgears",
+  "project_color": "#6366f1", "task_id": 7, "task_title": "Skriv artikel",
+  "started_at": "...", "stopped_at": null, "note": "", "updated_at": null},
  "server_time": "2026-11-16T12:04:32+00:00"}
 ```
 `active` er `null`, når ingen timer kører. `server_time` bruges til at korrigere klientens ur.
 
 ### `POST /api/timers/start` → 201
+Request:
 ```json
 {"project_id": 1, "task_id": 7, "note": ""}
 ```
@@ -135,6 +149,7 @@ og `seconds` (beregnet varighed, også for en kørende timer).
 
 ### `POST /api/timelogs` → 201
 Tilføj en afsluttet tidsregistrering manuelt (fx en timer, der blev glemt at starte).
+Request:
 ```json
 {"project_id": 1, "task_id": 7, "started_at": "2026-12-01T09:00:00+00:00",
  "stopped_at": "2026-12-01T10:30:00+00:00", "note": "glemt timer"}
@@ -153,6 +168,7 @@ Ret `started_at`, `stopped_at`, `note` eller `task_id`. Felter, der ikke sendes,
 ### `GET /api/reports/hours?period=week|month&project_id=1`
 Timer pr. projekt pr. periode. `week` grupperer fra mandag (`period` er datoen, fx `2026-11-30`),
 `month` giver `2026-11`. Kørende timere tælles med til nu.
+Svar:
 ```json
 {"period": "week", "rows": [
   {"project_id": 1, "project_name": "Steamgears", "project_color": "#6366f1",
@@ -166,6 +182,7 @@ Samme rækker som CSV (`projekt,periode,timer,sekunder`) med
 ## Statistik
 
 ### `GET /api/stats/summary`
+Svar:
 ```json
 {"today_seconds": 3600, "week_seconds": 12600, "open_tasks": 3}
 ```

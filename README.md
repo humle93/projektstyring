@@ -198,8 +198,10 @@ cd frontend && npm install && npm run build:css
 
 `docs/api-spec.md` er også en kontrakt: `backend/tests/test_api_spec.py` læser hver
 `METODE /sti`-overskrift og sammenligner med `/openapi.json` — begge veje — samt de dokumenterede
-statuskoder, query-parametre og login-krav. Ruter og koder er dækket; JSON-felterne ikke, fordi
-svarene bygges som dicts uden response-modeller.
+statuskoder, query-parametre og login-krav. Svarene er Pydantic-modeller i
+`backend/app/schemas.py`, så `/openapi.json` også beskriver felterne: `backend/tests/test_api_fields.py`
+sammenligner hvert `Svar:`-eksempel med skemaet felt for felt og kræver, at ingen rute dropper en
+kolonne, som databasen returnerer.
 
 API-dokumentation: `http://<server>:8000/docs`. Tests: `cd backend && python -m pytest`.
 

@@ -16,6 +16,8 @@ from .auth import (CurrentUser, TooManyAttempts, clear_login_attempts, create_se
                    ensure_login_allowed, hash_password, purge_expired_sessions, register_failed_login,
                    verify_password)
 from .db import get_conn, health_status, init_db
+from .schemas import (ActiveTimerOut, HealthOut, HoursReportOut, MeOut, ProjectListOut, ProjectOut,
+                      SetupOut, StoppedOut, SummaryOut, TaskOut, TimeLogListOut, TokenOut)
 
 app = FastAPI(title="Projektstyring API", version="0.2.0")
 
@@ -151,7 +153,10 @@ def log_with_seconds(conn, log_id: int, user_id: int) -> dict:
 
 
 # ---------- System ----------
-@app.get("/api/health", responses={503: {"description": "Databasen eller skemaet er ikke klar"}})
+@app.get("/api/health", responses={
+    200: {"model": HealthOut, "description": "Databasen kan læses, og skemaet matcher koden"},
+    503: {"model": HealthOut, "description": "Databasen eller skemaet er ikke klar"},
+})
 def health():
     """Readiness uden login: 200 kun når databasen kan læses og skemaet matcher koden."""
     status = health_status()
@@ -168,7 +173,7 @@ def health():
 
 
 # ---------- Auth ----------
-@app.post("/api/auth/register", status_code=201)
+@app.post("/api/auth/register", status_code=201, response_model=TokenOut)
 def register(body: Credentials):
     with get_conn() as conn:
         has_users = conn.execute("SELECT 1 FROM users LIMIT 1").fetchone()
@@ -183,7 +188,7 @@ def register(body: Credentials):
     return {"token": create_session(uid), "username": body.username}
 
 
-@app.post("/api/auth/login")
+@app.post("/api/auth/login", response_model=TokenOut)
 def login(body: Credentials):
     try:
         ensure_login_allowed(body.username)
@@ -198,7 +203,7 @@ def login(body: Credentials):
     return {"token": create_session(row["id"]), "username": body.username}
 
 
-@app.get("/api/auth/setup")
+@app.get("/api/auth/setup", response_model=SetupOut)
 def setup_needed():
     with get_conn() as conn:
         return {"needs_setup": conn.execute("SELECT 1 FROM users LIMIT 1").fetchone() is None}
@@ -209,13 +214,13 @@ def logout(user=CurrentUser):
     delete_session(user["token"])
 
 
-@app.get("/api/auth/me")
+@app.get("/api/auth/me", response_model=MeOut)
 def me(user=CurrentUser):
     return {"id": user["id"], "username": user["username"]}
 
 
 # ---------- Projekter ----------
-@app.get("/api/projects")
+@app.get("/api/projects", response_model=list[ProjectListOut])
 def list_projects(include_archived: bool = False, user=CurrentUser):
     q = """SELECT p.*,
              (SELECT COUNT(*) FROM tasks t WHERE t.project_id=p.id) AS task_count,
@@ -229,7 +234,7 @@ def list_projects(include_archived: bool = False, user=CurrentUser):
         return rows(conn.execute(q + " ORDER BY p.created_at DESC", (now_iso(), user["id"])))
 
 
-@app.post("/api/projects", status_code=201)
+@app.post("/api/projects", status_code=201, response_model=ProjectOut)
 def create_project(body: ProjectIn, user=CurrentUser):
     with get_conn() as conn:
         cur = conn.execute("INSERT INTO projects(owner_id,name,description,color) VALUES (?,?,?,?)",
@@ -237,7 +242,7 @@ def create_project(body: ProjectIn, user=CurrentUser):
         return own_project(conn, cur.lastrowid, user["id"])
 
 
-@app.patch("/api/projects/{project_id}")
+@app.patch("/api/projects/{project_id}", response_model=ProjectOut)
 def update_project(project_id: int, body: ProjectPatch, user=CurrentUser):
     data = body.model_dump(exclude_none=True)
     with get_conn() as conn:
@@ -256,7 +261,7 @@ def delete_project(project_id: int, user=CurrentUser):
 
 
 # ---------- Opgaver ----------
-@app.get("/api/projects/{project_id}/tasks")
+@app.get("/api/projects/{project_id}/tasks", response_model=list[TaskOut])
 def list_tasks(project_id: int, user=CurrentUser):
     with get_conn() as conn:
         own_project(conn, project_id, user["id"])
@@ -265,7 +270,7 @@ def list_tasks(project_id: int, user=CurrentUser):
             (project_id,)))
 
 
-@app.post("/api/projects/{project_id}/tasks", status_code=201)
+@app.post("/api/projects/{project_id}/tasks", status_code=201, response_model=TaskOut)
 def create_task(project_id: int, body: TaskIn, user=CurrentUser):
     with get_conn() as conn:
         own_project(conn, project_id, user["id"])
@@ -274,7 +279,7 @@ def create_task(project_id: int, body: TaskIn, user=CurrentUser):
         return own_task(conn, cur.lastrowid, user["id"])
 
 
-@app.patch("/api/tasks/{task_id}")
+@app.patch("/api/tasks/{task_id}", response_model=TaskOut)
 def update_task(task_id: int, body: TaskPatch, user=CurrentUser):
     data = body.model_dump(exclude_none=True)
     with get_conn() as conn:
@@ -301,13 +306,13 @@ def _active(conn, user_id: int):
     return dict(row) if row else None
 
 
-@app.get("/api/timers/active")
+@app.get("/api/timers/active", response_model=ActiveTimerOut)
 def active_timer(user=CurrentUser):
     with get_conn() as conn:
         return {"active": _active(conn, user["id"]), "server_time": now_iso()}
 
 
-@app.post("/api/timers/start", status_code=201)
+@app.post("/api/timers/start", status_code=201, response_model=ActiveTimerOut)
 def start_timer(body: TimerStart, user=CurrentUser):
     with get_conn() as conn:
         own_project(conn, body.project_id, user["id"])
@@ -324,7 +329,7 @@ def start_timer(body: TimerStart, user=CurrentUser):
         return {"active": _active(conn, user["id"]), "server_time": now_iso()}
 
 
-@app.post("/api/timers/stop")
+@app.post("/api/timers/stop", response_model=StoppedOut)
 def stop_timer(user=CurrentUser):
     with get_conn() as conn:
         active = _active(conn, user["id"])
@@ -335,7 +340,7 @@ def stop_timer(user=CurrentUser):
         return {"stopped": log}
 
 
-@app.get("/api/timelogs")
+@app.get("/api/timelogs", response_model=list[TimeLogListOut])
 def list_timelogs(project_id: Optional[int] = None, days: int = 7, user=CurrentUser):
     since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
     q = """SELECT l.*, p.name AS project_name, p.color AS project_color, t.title AS task_title,
@@ -358,7 +363,7 @@ def delete_timelog(log_id: int, user=CurrentUser):
             raise HTTPException(404, "Tidslog ikke fundet")
 
 
-@app.post("/api/timelogs", status_code=201)
+@app.post("/api/timelogs", status_code=201, response_model=TimeLogListOut)
 def create_timelog(body: TimeLogIn, user=CurrentUser):
     """Tilføj en afsluttet tidsregistrering manuelt."""
     start, stop = checked_interval(body.started_at, body.stopped_at)
@@ -375,7 +380,7 @@ def create_timelog(body: TimeLogIn, user=CurrentUser):
         return log_with_seconds(conn, cur.lastrowid, user["id"])
 
 
-@app.patch("/api/timelogs/{log_id}")
+@app.patch("/api/timelogs/{log_id}", response_model=TimeLogListOut)
 def update_timelog(log_id: int, body: TimeLogPatch, user=CurrentUser):
     """Ret en tidsregistrering — fx et forkert start- eller sluttidspunkt."""
     data = body.model_dump(exclude_none=True)
@@ -424,13 +429,16 @@ def hours_rows(period: str, project_id: Optional[int], user_id: int) -> list[dic
     return out
 
 
-@app.get("/api/reports/hours")
+@app.get("/api/reports/hours", response_model=HoursReportOut)
 def hours_report(period: Literal["week", "month"] = "week", project_id: Optional[int] = None, user=CurrentUser):
     """Timer pr. projekt pr. uge (mandag) eller pr. måned."""
     return {"period": period, "rows": hours_rows(period, project_id, user["id"])}
 
 
-@app.get("/api/reports/hours.csv")
+@app.get("/api/reports/hours.csv", response_class=Response, responses={
+    200: {"content": {"text/csv": {"schema": {"type": "string"}}},
+          "description": "CSV med kolonnerne projekt,periode,timer,sekunder"},
+})
 def hours_report_csv(period: Literal["week", "month"] = "week", project_id: Optional[int] = None, user=CurrentUser):
     """Samme tal som /api/reports/hours, som CSV til regneark."""
     buf = io.StringIO()
@@ -443,7 +451,7 @@ def hours_report_csv(period: Literal["week", "month"] = "week", project_id: Opti
                     headers={"Content-Disposition": f'attachment; filename=\"{filename}\"'})
 
 
-@app.get("/api/stats/summary")
+@app.get("/api/stats/summary", response_model=SummaryOut)
 def summary(user=CurrentUser):
     now = datetime.now(timezone.utc)
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
