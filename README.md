@@ -196,6 +196,11 @@ smalle skærme. Den byggede fil ligger i repoet; skal du bruge nye klasser i `in
 cd frontend && npm install && npm run build:css
 ```
 
+`docs/api-spec.md` er også en kontrakt: `backend/tests/test_api_spec.py` læser hver
+`METODE /sti`-overskrift og sammenligner med `/openapi.json` — begge veje — samt de dokumenterede
+statuskoder, query-parametre og login-krav. Ruter og koder er dækket; JSON-felterne ikke, fordi
+svarene bygges som dicts uden response-modeller.
+
 API-dokumentation: `http://<server>:8000/docs`. Tests: `cd backend && python -m pytest`.
 
 ## 3. SocialPilot Android-app

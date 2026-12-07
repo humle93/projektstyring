@@ -3,6 +3,12 @@
 REST-API'et er bygget med FastAPI og kører som standard på `http://<server>:8000`.
 Interaktiv dokumentation: `/docs` (Swagger UI) og `/redoc`. OpenAPI-skema: `/openapi.json`.
 
+Siden er en kontrakt, ikke kun prosa: `backend/tests/test_api_spec.py` sammenligner hver
+`### METODE /sti`-overskrift med skemaet på `/openapi.json` — ruterne i begge retninger, de
+dokumenterede statuskoder, query-parametrene og hvilke endpoints der kræver login. En ny rute
+uden overskrift her — eller en rute, der er fjernet fra koden men stadig står her — gør
+testsuiten rød.
+
 ## Konventioner
 
 - **Format:** JSON, `Content-Type: application/json`.

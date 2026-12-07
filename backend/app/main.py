@@ -151,7 +151,7 @@ def log_with_seconds(conn, log_id: int, user_id: int) -> dict:
 
 
 # ---------- System ----------
-@app.get("/api/health")
+@app.get("/api/health", responses={503: {"description": "Databasen eller skemaet er ikke klar"}})
 def health():
     """Readiness uden login: 200 kun når databasen kan læses og skemaet matcher koden."""
     status = health_status()

@@ -203,11 +203,19 @@ flowchart TD
 
 | Workflow | Trigger | Handling |
 |---|---|---|
-| `backend.yml` | push/PR med ændringer i `backend/**` | `pip install -r requirements.txt` + `pytest` |
+| `backend.yml` | push/PR med ændringer i `backend/**`, `frontend/**` eller `docs/api-spec.md` | `pip install -r requirements.txt` + `pytest` |
 | `android.yml` | push/PR med ændringer i `android/**` | `testDebugUnitTest assembleDebug assembleRelease bundleRelease`, upload af APK/AAB |
 
 Release-builds signeres med debug-nøglen, indtil en rigtig keystore lægges i GitHub Secrets.
 `versionCode`/`versionName` udledes af `GITHUB_RUN_NUMBER`.
+
+### API-kontrakt
+`backend/tests/test_api_spec.py` holder `docs/api-spec.md` og `/openapi.json` i takt: hver
+`### METODE /sti`-overskrift skal findes i skemaet og omvendt, de dokumenterede statuskoder skal
+være erklæret på ruten (`/api/health` erklærer fx `503`, som den faktisk svarer), dokumenterede
+query-parametre skal findes, og login-kravet skal matche »undtagen …«-linjen i specen. Kontrakten
+dækker ruter, koder og parametre — ikke JSON-felterne, da svarene bygges som dicts uden
+response-modeller.
 
 ## 8. Sikkerhedsnoter
 
