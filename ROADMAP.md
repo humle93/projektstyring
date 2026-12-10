@@ -31,13 +31,13 @@ relative datoer (i går, UTC); koden er uændret. Konflikten i denne fil blev l�
 | 2 — GitHub (inkl. 2.4 integration) | 4 af 8 | 7 af 8 |
 | 3.1 — Frontend | 0 af 7 | 7 af 7 |
 | 3.2 — Backend | 4 af 8 | 5 af 8 |
-| 3.3 — Android | 2 af 8 | 2 af 8 |
-| **I alt** | **13 af 38 = 34,2 %** | **27 af 38 = 71,1 %** |
+| 3.3 — Android | 2 af 8 | 3 af 8 |
+| **I alt** | **13 af 38 = 34,2 %** | **28 af 38 = 73,7 %** |
 
-Regnestykke: 6 + 7 + 7 + 5 + 2 = 27 af 38 = 71,1 %. Det er branchens 23 ✅-rækker + 3 rækker i 2.4
-(tidsbombe, PR, merge) + manuel tidslog (🟡 → ✅, fordi `test_timelogs.py` nu er grøn) = 27. De 11
-resterende rækker er alle ejer-blokerede (rclone-OAuth, branch-beskyttelse, telefon, tailnet, keystore,
-arkivering).
+Regnestykke: 6 + 7 + 7 + 5 + 3 = 28 af 38 = 73,7 %. Det er branchens 23 ✅-rækker + 3 rækker i 2.4
+(tidsbombe, PR, merge) + manuel tidslog (🟡 → ✅, fordi `test_timelogs.py` nu er grøn) + arkivering af
+`humle93/socialpilot-android` (✅ 10/12, `archived=true`) = 28. De 10 resterende rækker er alle
+ejer-blokerede (rclone-OAuth, branch-beskyttelse, telefon, tailnet, keystore).
 
 ## Fase 1 — Rclone & Google Drive
 | | Opgave | Status (`main`, efter merge af PR #1) |
@@ -97,13 +97,13 @@ arkivering).
 | Timer-notifikation (foreground service) så den ses uden app åben | 🟡 `TimerService`, `TimerNotificationTest.kt`; mangler telefonen |
 | Offline-kø: start/stop gemmes lokalt og synkes senere | 🟡 `OfflineQueue`/`TimerSync` + tests; mangler telefonen |
 | Release-signering med rigtig keystore i GitHub Secrets | ⬜ **blokeret af ejer:** Hennings keystore i Secrets |
-| Arkivér gamle `humle93/socialpilot-android` | ⬜ **afventer ejerens beslutning** (kunne ikke læses herfra 10/12) |
+| Arkivér gamle `humle93/socialpilot-android` | ✅ arkiveret på GitHub 10/12 (`archived=true`) |
 
 ## Næste skridt
 
 1. **Ejer:** `rclone config reconnect gdrive:` og derefter `./scripts/sync.sh check` + første `push` (1.1).
 2. **Ejer:** slå branch-beskyttelse til på `main` med status-tjekkene »Backend tests« og »Android auto-build« (2.3).
 3. **Ejer:** start backend i Termux (`backend/run.sh`) og installér APK'en fra Actions → Artifacts (3.2/3.3).
-4. **Ejer:** keystore i GitHub Secrets og beslutning om arkivering af `humle93/socialpilot-android` (3.3).
+4. **Ejer:** keystore i GitHub Secrets til release-signering af Android-appen (3.3).
 5. Lokal maskine (fra 16/11, ikke målt siden): hvis den lokale historik stadig afviger fra GitHub,
    `git fetch origin && git reset --hard origin/main`.

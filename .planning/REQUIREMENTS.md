@@ -59,7 +59,7 @@ Ejer-markering: **[ejer]** = kræver en ressource eller beslutning kun Henning h
 - [ ] **APP-05**: Timer-notifikation (foreground service) — kode + test, derefter set på telefonen.
 - [ ] **APP-06**: Offline-kø for start/stop — kode + test, derefter bevist i flytilstand.
 - [ ] **APP-07** [ejer]: Release-signering med keystore i GitHub Secrets.
-- [ ] **APP-08** [ejer]: Beslutning om arkivering af `humle93/socialpilot-android`.
+- [x] **APP-08** [ejer]: Beslutning om arkivering af `humle93/socialpilot-android` — arkiveret på GitHub 10/12 (`archived=true`).
 
 ## Traceability
 
@@ -74,11 +74,11 @@ Ejer-markering: **[ejer]** = kræver en ressource eller beslutning kun Henning h
 | API-01–04 | Phase 4 | Complete |
 | API-08 | Phase 4 | Complete (PR #1) |
 | API-05–07 | Phase 4 | Blocked (ejer: telefon/tailnet) |
-| APP-01, 03 | Phase 5 | Complete |
+| APP-01, 03, 08 | Phase 5 | Complete (`APP-08` arkiveret på GitHub 10/12, `archived=true`) |
 | APP-05, 06 | Phase 5 | Kode + tests på `main`; telefon mangler (ejer) |
-| APP-02, 04, 07, 08 | Phase 5 | Blocked (ejer) |
+| APP-02, 04, 07 | Phase 5 | Blocked (ejer) |
 
-**Dækning:** 38 krav · 38 kortlagt til faser · 0 ikke-sporbare · 27 opfyldt på `main` = 27/38 = 71,1 % (før merge: 13/38 = 34,2 %). Regnestykke: SYNC 6 + GIT 7 + WEB 7 + API 5 + APP 2 = 27.
+**Dækning:** 38 krav · 38 kortlagt til faser · 0 ikke-sporbare · 28 opfyldt på `main` = 28/38 = 73,7 % (før merge: 13/38 = 34,2 %; efter PR #1 før arkivering: 27/38 = 71,1 %). Regnestykke: SYNC 6 + GIT 7 + WEB 7 + API 5 + APP 3 = 28 (resterende: 10 ejer-rækker).
 
 ---
 *Krav defineret: 2026-12-10*

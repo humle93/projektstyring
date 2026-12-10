@@ -7,10 +7,10 @@ dens status på `main` og på feature-branchen, og beviset. Denne fil gentager i
 faser med mål, afhængigheder og succeskriterier. Procenterne tæller ✅-rækker i `ROADMAP.md` (status-kolonnen
 for `main`) og kan genberegnes derfra.
 
-Pr. 10/12 2026 (efter merge): de 52 commits fra `feat/fase3-tidslog-rapporter-tailwind-migreringer` er merget
+Pr. 10/12 2026 (efter merge og arkivering): de 52 commits fra `feat/fase3-tidslog-rapporter-tailwind-migreringer` er merget
 til `main` via [PR #1](https://github.com/humle93/projektstyring/pull/1), merge commit `cfeff58`, efter at
-dato-tidsbomben i `test_timelogs.py` blev rettet (`7250cb2`). `main` gik fra 13 til 27 af 38 ✅-rækker. Alle
-11 resterende rækker er ejer-blokerede.
+dato-tidsbomben i `test_timelogs.py` blev rettet (`7250cb2`), og `humle93/socialpilot-android` er arkiveret på GitHub (`archived=true`). `main` gik fra 13 til 28 af 38 ✅-rækker (`73,7 %`). Alle
+10 resterende rækker er ejer-blokerede.
 
 ## Phases
 
@@ -21,7 +21,7 @@ akutte indskud.
 - [ ] **Phase 2: GitHub og integration af feature-branch** — 7 af 8 (mangler GIT-05, ejer)
 - [x] **Phase 3: Web-dashboard** — 7 af 7 (færdig 10/12, PR #1)
 - [ ] **Phase 4: Backend og drift i Termux** [ejer] — 5 af 8
-- [ ] **Phase 5: SocialPilot Android** [ejer] — 2 af 8
+- [ ] **Phase 5: SocialPilot Android** [ejer] — 3 af 8
 
 ## Phase Details
 
@@ -86,31 +86,31 @@ Plans:
 **Goal**: Appen er installeret, viser en løbende timer-notifikation, tåler offline og er release-signeret.
 **Depends on**: Phase 2 (notifikation/offline-kø på branchen) og Phase 4 (server på telefonen).
 **Requirements**: APP-01 … APP-08
-**Ejer vs. agent**: Agent — merge og signeringsopsætning i `build.gradle.kts`, når secrets findes. Ejer — telefon, keystore i Secrets, arkiveringsbeslutning.
+**Ejer vs. agent**: Agent — merge og signeringsopsætning i `build.gradle.kts`, når secrets findes. Ejer — telefon og keystore i Secrets (`APP-08` arkivering udført ✅ 10/12).
 **Success Criteria**:
   1. APK fra Actions er installeret, og login + timer start/stop virker mod Termux-serveren.
   2. Timer-notifikationen er synlig med appen lukket; start/stop i flytilstand synkes ved næste forbindelse.
   3. Release-AAB i Actions er signeret med release-keystore fra Secrets (ikke debug-nøglen).
-  4. `humle93/socialpilot-android` er arkiveret eller bevidst bevaret (beslutning noteret i `ROADMAP.md`).
+  4. `humle93/socialpilot-android` er arkiveret eller bevidst bevaret (beslutning noteret i `ROADMAP.md`) — ✅ arkiveret på GitHub 10/12 (`archived=true`).
 **Plans**: 1 plan
 
 Plans:
-- [ ] [`05-socialpilot-android/05-01-PLAN.md`](phases/05-socialpilot-android/05-01-PLAN.md): Release-keystore i GitHub Secrets (`APP-07`), fysisk APK-test af login/foreground-timer/offline-kø (`APP-02, 04..06`) og arkiveringsbeslutning for `humle93/socialpilot-android` (`APP-08`) (`autonomous: false`)
+- [ ] [`05-socialpilot-android/05-01-PLAN.md`](phases/05-socialpilot-android/05-01-PLAN.md): Release-keystore i GitHub Secrets (`APP-07`) og fysisk APK-test af login/foreground-timer/offline-kø (`APP-02, 04..06`); `APP-08` arkivering udført ✅ 10/12 (`autonomous: false`)
 
 ## Progress
 
 **Eksekveringsrækkefølge:** 2 → (1, 3, 4 parallelt) → 5. Ejer-blokeringer kan løses når som helst.
 
-| Phase | Plans Complete | ✅ på `main` før merge | ✅ på `main` efter PR #1 | Status | Ejer-blokering |
+| Phase | Plans Complete | ✅ på `main` før merge | ✅ på `main` (10/12) | Status | Ejer-blokering |
 |---|---|---|---|---|---|
 | 1. Drive-sync og backup | 0/1 | 3/7 | 6/7 | Planned / Ejer-blokeret | rclone-OAuth (SYNC-02) |
 | 2. GitHub og integration | 0/1 | 4/8 | 7/8 | Planned / Ejer-blokeret | branch-beskyttelse (GIT-05) |
 | 3. Web-dashboard | 1/1 | 0/7 | 7/7 | Complete (10/12) | — |
 | 4. Backend og drift | 0/1 | 4/8 | 5/8 | Planned / Ejer-blokeret | telefon, tailnet |
-| 5. SocialPilot Android | 0/1 | 2/8 | 2/8 | Planned / Ejer-blokeret | telefon, keystore, arkivering |
-| **I alt** | **1/5** | **13/38 = 34,2 %** | **27/38 = 71,1 %** | | |
+| 5. SocialPilot Android | 0/1 | 2/8 | 3/8 | Planned / Ejer-blokeret | telefon, keystore |
+| **I alt** | **1/5** | **13/38 = 34,2 %** | **28/38 = 73,7 %** | | |
 
-Grundlag: ✅-rækker i `ROADMAP.md` pr. sektion (nævner 7 + 8 + 7 + 8 + 8 = 38; tæller 6 + 7 + 7 + 5 + 2 = 27) → 27/38 = 71,1 %. 1 af 5 faser er færdig og verificeret (Phase 3, `1/5` planer gennemført).
+Grundlag: ✅-rækker i `ROADMAP.md` pr. sektion (nævner 7 + 8 + 7 + 8 + 8 = 38; tæller 6 + 7 + 7 + 5 + 3 = 28) → 28/38 = 73,7 % (resterende: 10 ejer-rækker). 1 af 5 faser er færdig og verificeret (Phase 3, `1/5` planer gennemført).
 
 ---
 *Sidst opdateret: 2026-12-10*
