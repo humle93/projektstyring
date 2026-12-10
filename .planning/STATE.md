@@ -3,14 +3,17 @@ gsd_state_version: "1.0"
 milestone: v0.2.0
 current_phase: 02
 current_phase_name: GitHub og integration af feature-branch
+current_plan: 01
 status: blocked_on_owner
-stopped_at: "PR #1 merget (merge commit cfeff58); pytest 174 passed og CI grøn på main; resterende 11 rækker er ejer-blokerede"
-last_updated: "2026-12-10T14:50:00.000Z"
+stopped_at: "Alle 5 GSD-faser har CONTEXT + PLAN i .planning/phases/; Phase 3 er passed (1/5 faser, 1/5 planer); resterende 4 planer (11 rækker) afventer ejer-gates"
+last_updated: "2026-12-10T16:15:00.000Z"
 last_activity: 2026-12-10
-last_activity_desc: Tidsbombe rettet, PR #1 merget, ROADMAP.md og .planning/ løftet efter main
+last_activity_desc: Oprettet .planning/phases/01..05 (CONTEXT, PLAN, SUMMARY/VERIFICATION), Phase 3 passed og ejer-gates planlagt
 progress:
   total_phases: 5
   completed_phases: 1
+  total_plans: 5
+  completed_plans: 1
   total_tasks: 38
   completed_tasks: 27
   percent: 71
@@ -23,17 +26,18 @@ progress:
 Se: `.planning/PROJECT.md` (opdateret 2026-12-10). Detaljestatus: [`ROADMAP.md`](../ROADMAP.md).
 
 **Core value:** Én kilde til sandhed for arbejdstid pr. projekt og opgave på telefon og web, uden tab af data.
-**Current focus:** Ejer-blokeringer — branch-beskyttelse (GIT-05), rclone-OAuth, telefon, tailnet, keystore.
+**Current focus:** Ejer-blokeringer — branch-beskyttelse (GIT-05, `02-01-PLAN.md`), rclone-OAuth (SYNC-02, `01-01-PLAN.md`), telefon/tailnet (`04-01-PLAN.md`), keystore/APK/arkivering (`05-01-PLAN.md`).
 
 ## Current Position
 
-Phase: 02 of 5 (GitHub og integration af feature-branch) — 7 af 8; kun GIT-05 (ejer) mangler.
-Status: Agent-arbejdet i Phase 2 er færdigt; resten venter på ejeren.
-Last activity: 2026-12-10 — PR #1 merget med merge commit `cfeff58`; `pytest` på `main` 174 passed.
+Phase: 02 of 5 (GitHub og integration af feature-branch) — 7 af 8; kun GIT-05 (ejer, `02-01-PLAN.md`) mangler.
+Plan: 0 of 1 in current phase (`1/5` planer samlet gennemført — `03-01` complete/passed; `01-01`, `02-01`, `04-01`, `05-01` staged ved ejer-gates).
+Status: Agent-arbejdet er færdigplanlagt og verificeret op til alle ejer-gates (`autonomous: false`); Phase 3 (`03-web-dashboard`) er `100 %` `passed`.
+Last activity: 2026-12-10 — `.planning/phases/01..05` oprettet med `CONTEXT.md`, `0X-01-PLAN.md`, `03-01-SUMMARY.md` og `VERIFICATION.md` (`03` `passed`, `01` & `02` `human_needed`); `pytest` `174 passed`.
 
 Progress: [███████░░░] 71 %
 Grundlag: 27 af 38 ✅-rækker i `ROADMAP.md` (`main`) = 71,1 % (6 + 7 + 7 + 5 + 2); før merge 13 af 38 = 34,2 %
-(Δ +14 rækker = branchens 10 + 3 i 2.4 + manuel tidslog). Faser: 1 af 5 (Phase 3).
+(Δ +14 rækker = branchens 10 + 3 i 2.4 + manuel tidslog). Faser: 1 af 5 (`20,0 %`, Phase 3). Planer: 1 af 5 (`20,0 %`).
 
 ## Målinger 10/12 2026
 

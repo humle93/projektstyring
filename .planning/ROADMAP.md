@@ -34,6 +34,10 @@ akutte indskud.
   1. `./scripts/sync.sh check` returnerer 0 mod `gdrive:Projektstyring`, og `last_status.json` viser `ok`.
   2. `backend/tests/test_sync.py`, `test_cron.py`, `test_scheduled.py`, `test_backup.py`, `test_restore.py` er grønne på `main`.
   3. `scripts/install-cron.sh` er kørt på telefonen, og `last_scheduled.json` viser en grøn kørsel inden for 24 t.
+**Plans**: 1 plan
+
+Plans:
+- [ ] [`01-drive-sync-og-backup/01-01-PLAN.md`](phases/01-drive-sync-og-backup/01-01-PLAN.md): Forny Hennings `rclone`-OAuth mod `gdrive:Projektstyring`, kør live `sync.sh check` + backup-push + `install-cron.sh` og luk `SYNC-02` (`autonomous: false`; [`01-VERIFICATION.md`](phases/01-drive-sync-og-backup/01-VERIFICATION.md) `6/7` `human_needed`)
 
 ### Phase 2: GitHub og integration af feature-branch
 **Goal**: Alt færdigt arbejde står på `main` bag en grøn, beskyttet CI.
@@ -45,6 +49,10 @@ akutte indskud.
   2. »Backend tests« og »Android auto-build« er grønne på merge-committen i `main` — ✅ begge grønne på `cfeff58` (10/12).
   3. `gh api repos/humle93/projektstyring/branches/main/protection` svarer 200 med begge tjek som påkrævede — ⬜ ejer (GIT-05).
   4. `ROADMAP.md` er målt igen efter merge, og fremgangstabellen stemmer med status-kolonnen — ✅ 10/12.
+**Plans**: 1 plan
+
+Plans:
+- [ ] [`02-github-og-integration/02-01-PLAN.md`](phases/02-github-og-integration/02-01-PLAN.md): Aktivér GitHub branch-beskyttelse på `main` (»Backend tests« + »Android auto-build«) og luk `GIT-05` (`autonomous: false`; [`02-VERIFICATION.md`](phases/02-github-og-integration/02-VERIFICATION.md) `7/8` `human_needed`)
 
 ### Phase 3: Web-dashboard
 **Goal**: Et responsivt, offline-venligt dashboard med timere, opgavetavle, manuel tidslog og rapporter.
@@ -55,6 +63,10 @@ akutte indskud.
   1. `test_frontend.py`, `test_active_timer.py`, `test_auth.py`, `test_tasks.py`, `test_timelogs.py`, `test_reports.py` er grønne på `main`.
   2. `frontend/index.html` refererer ikke `cdn.tailwindcss.com`.
   3. `GET /api/reports/hours.csv` returnerer `text/csv` med timer pr. projekt.
+**Plans**: 1 plan
+
+Plans:
+- [x] [`03-web-dashboard/03-01-PLAN.md`](phases/03-web-dashboard/03-01-PLAN.md): Levering og merge af komplet web-dashboard (`WEB-01..07`) via PR #1 `cfeff58` + `174 passed` i `pytest` ([`03-01-SUMMARY.md`](phases/03-web-dashboard/03-01-SUMMARY.md), [`03-VERIFICATION.md`](phases/03-web-dashboard/03-VERIFICATION.md) `passed`)
 
 ### Phase 4: Backend og drift i Termux [ejer]
 **Goal**: Backend kører stabilt på telefonen, starter ved boot og kan nås via Tailscale uden åbne porte.
@@ -65,6 +77,10 @@ akutte indskud.
   1. `test_migrations.py`, `test_run_sh.py`, `test_boot.py`, `test_remote.py` er grønne på `main`.
   2. Efter genstart af telefonen viser `boot.log` »server: klar (/api/health svarede 200)«.
   3. `scripts/check-remote.sh` returnerer 0 fra en anden enhed på tailnettet.
+**Plans**: 1 plan
+
+Plans:
+- [ ] [`04-backend-og-drift-i-termux/04-01-PLAN.md`](phases/04-backend-og-drift-i-termux/04-01-PLAN.md): Fysisk telefonverifikation i Termux (`run.sh`), Termux:Boot ved genstart (`boot.log`) og Tailscale (`check-remote.sh`) for `API-05..07` (`autonomous: false`)
 
 ### Phase 5: SocialPilot Android [ejer]
 **Goal**: Appen er installeret, viser en løbende timer-notifikation, tåler offline og er release-signeret.
@@ -76,21 +92,25 @@ akutte indskud.
   2. Timer-notifikationen er synlig med appen lukket; start/stop i flytilstand synkes ved næste forbindelse.
   3. Release-AAB i Actions er signeret med release-keystore fra Secrets (ikke debug-nøglen).
   4. `humle93/socialpilot-android` er arkiveret eller bevidst bevaret (beslutning noteret i `ROADMAP.md`).
+**Plans**: 1 plan
+
+Plans:
+- [ ] [`05-socialpilot-android/05-01-PLAN.md`](phases/05-socialpilot-android/05-01-PLAN.md): Release-keystore i GitHub Secrets (`APP-07`), fysisk APK-test af login/foreground-timer/offline-kø (`APP-02, 04..06`) og arkiveringsbeslutning for `humle93/socialpilot-android` (`APP-08`) (`autonomous: false`)
 
 ## Progress
 
 **Eksekveringsrækkefølge:** 2 → (1, 3, 4 parallelt) → 5. Ejer-blokeringer kan løses når som helst.
 
-| Phase | ✅ på `main` før merge | ✅ på `main` efter PR #1 | Status | Ejer-blokering |
-|---|---|---|---|---|
-| 1. Drive-sync og backup | 3/7 | 6/7 | Ejer-blokeret | rclone-OAuth (SYNC-02) |
-| 2. GitHub og integration | 4/8 | 7/8 | Ejer-blokeret | branch-beskyttelse (GIT-05) |
-| 3. Web-dashboard | 0/7 | 7/7 | Complete (10/12) | — |
-| 4. Backend og drift | 4/8 | 5/8 | Ejer-blokeret | telefon, tailnet |
-| 5. SocialPilot Android | 2/8 | 2/8 | Ejer-blokeret | telefon, keystore, arkivering |
-| **I alt** | **13/38 = 34,2 %** | **27/38 = 71,1 %** | | |
+| Phase | Plans Complete | ✅ på `main` før merge | ✅ på `main` efter PR #1 | Status | Ejer-blokering |
+|---|---|---|---|---|---|
+| 1. Drive-sync og backup | 0/1 | 3/7 | 6/7 | Planned / Ejer-blokeret | rclone-OAuth (SYNC-02) |
+| 2. GitHub og integration | 0/1 | 4/8 | 7/8 | Planned / Ejer-blokeret | branch-beskyttelse (GIT-05) |
+| 3. Web-dashboard | 1/1 | 0/7 | 7/7 | Complete (10/12) | — |
+| 4. Backend og drift | 0/1 | 4/8 | 5/8 | Planned / Ejer-blokeret | telefon, tailnet |
+| 5. SocialPilot Android | 0/1 | 2/8 | 2/8 | Planned / Ejer-blokeret | telefon, keystore, arkivering |
+| **I alt** | **1/5** | **13/38 = 34,2 %** | **27/38 = 71,1 %** | | |
 
-Grundlag: ✅-rækker i `ROADMAP.md` pr. sektion (nævner 7 + 8 + 7 + 8 + 8 = 38; tæller 6 + 7 + 7 + 5 + 2 = 27) → 27/38 = 71,1 %. 1 af 5 faser er færdig (Phase 3).
+Grundlag: ✅-rækker i `ROADMAP.md` pr. sektion (nævner 7 + 8 + 7 + 8 + 8 = 38; tæller 6 + 7 + 7 + 5 + 2 = 27) → 27/38 = 71,1 %. 1 af 5 faser er færdig og verificeret (Phase 3, `1/5` planer gennemført).
 
 ---
 *Sidst opdateret: 2026-12-10*
