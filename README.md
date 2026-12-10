@@ -10,7 +10,7 @@ Samlet projektstyrings-setup: tidsregistrering, projekter og opgaver — på web
 | Android-app (Fase 3.3) | `android/` | SocialPilot — Kotlin + Jetpack Compose |
 | CI/CD | `.github/workflows/` | Auto-build af APK/AAB + backend-tests ved push til `main` |
 
-Status og næste skridt: se [ROADMAP.md](ROADMAP.md). Arkitektur og API: se [docs/architecture.md](docs/architecture.md) og [docs/api-spec.md](docs/api-spec.md).
+Status og næste skridt: se [ROADMAP.md](ROADMAP.md) (målt 10/12 2026); GSD-faser, krav og tilstand i [`.planning/`](.planning/ROADMAP.md). Arkitektur og API: se [docs/architecture.md](docs/architecture.md) og [docs/api-spec.md](docs/api-spec.md).
 
 ## 1. Drive-synkronisering
 
