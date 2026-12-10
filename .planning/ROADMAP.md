@@ -7,19 +7,20 @@ dens status på `main` og på feature-branchen, og beviset. Denne fil gentager i
 faser med mål, afhængigheder og succeskriterier. Procenterne tæller ✅-rækker i `ROADMAP.md` (status-kolonnen
 for `main`) og kan genberegnes derfra.
 
-Den vigtigste kendsgerning pr. 10/12 2026: **52 commits med færdigt arbejde ligger på en ikke-merget branch**
-(`feat/fase3-tidslog-rapporter-tailwind-migreringer`). Phase 2 (integration) er derfor kritisk sti — den
-flytter 10 rækker til ✅ på `main` uden ny funktionalitet.
+Pr. 10/12 2026 (efter merge): de 52 commits fra `feat/fase3-tidslog-rapporter-tailwind-migreringer` er merget
+til `main` via [PR #1](https://github.com/humle93/projektstyring/pull/1), merge commit `cfeff58`, efter at
+dato-tidsbomben i `test_timelogs.py` blev rettet (`7250cb2`). `main` gik fra 13 til 27 af 38 ✅-rækker. Alle
+11 resterende rækker er ejer-blokerede.
 
 ## Phases
 
 **Fasenummerering:** Phase 1–2 ↔ ROADMAP Fase 1–2; Phase 3–5 ↔ ROADMAP 3.1–3.3. Decimalfaser (fx 2.1) til
 akutte indskud.
 
-- [ ] **Phase 1: Drive-sync og backup** — 3 af 7 på `main` (6 af 7 på branch)
-- [ ] **Phase 2: GitHub og integration af feature-branch** — 4 af 8 · *kritisk sti*
-- [ ] **Phase 3: Web-dashboard** — 0 af 7 på `main` (6 af 7 på branch)
-- [ ] **Phase 4: Backend og drift i Termux** [ejer] — 4 af 8 på `main` (5 af 8 på branch)
+- [ ] **Phase 1: Drive-sync og backup** — 6 af 7 (mangler SYNC-02, ejer)
+- [ ] **Phase 2: GitHub og integration af feature-branch** — 7 af 8 (mangler GIT-05, ejer)
+- [x] **Phase 3: Web-dashboard** — 7 af 7 (færdig 10/12, PR #1)
+- [ ] **Phase 4: Backend og drift i Termux** [ejer] — 5 af 8
 - [ ] **Phase 5: SocialPilot Android** [ejer] — 2 af 8
 
 ## Phase Details
@@ -40,10 +41,10 @@ akutte indskud.
 **Requirements**: GIT-01 … GIT-08
 **Ejer vs. agent**: Agent — GIT-06 (ret dato-tidsbomben i `test_timelogs.py`) og GIT-07 (PR + grøn CI). Ejer — ok til merge (GIT-08) og branch-beskyttelse (GIT-05).
 **Success Criteria**:
-  1. `cd backend && python -m pytest -q` er grøn på `main` (i dag: 1 passed på `main`, 172 passed / 2 failed på branchen).
-  2. »Backend tests« og »Android auto-build« er grønne på merge-committen i `main`.
-  3. `gh api repos/humle93/projektstyring/branches/main/protection` svarer 200 med begge tjek som påkrævede.
-  4. `ROADMAP.md` er målt igen efter merge, og fremgangstabellen stemmer med status-kolonnen.
+  1. `cd backend && python -m pytest -q` er grøn på `main` — ✅ 174 passed på `cfeff58` (10/12).
+  2. »Backend tests« og »Android auto-build« er grønne på merge-committen i `main` — ✅ begge grønne på `cfeff58` (10/12).
+  3. `gh api repos/humle93/projektstyring/branches/main/protection` svarer 200 med begge tjek som påkrævede — ⬜ ejer (GIT-05).
+  4. `ROADMAP.md` er målt igen efter merge, og fremgangstabellen stemmer med status-kolonnen — ✅ 10/12.
 
 ### Phase 3: Web-dashboard
 **Goal**: Et responsivt, offline-venligt dashboard med timere, opgavetavle, manuel tidslog og rapporter.
@@ -80,16 +81,16 @@ akutte indskud.
 
 **Eksekveringsrækkefølge:** 2 → (1, 3, 4 parallelt) → 5. Ejer-blokeringer kan løses når som helst.
 
-| Phase | ✅ på `main` | På branch | Status | Ejer-blokering |
+| Phase | ✅ på `main` før merge | ✅ på `main` efter PR #1 | Status | Ejer-blokering |
 |---|---|---|---|---|
-| 1. Drive-sync og backup | 3/7 | 6/7 | In progress | rclone-OAuth (SYNC-02) |
-| 2. GitHub og integration | 4/8 | 4/8 | In progress — næste | ok til merge, branch-beskyttelse |
-| 3. Web-dashboard | 0/7 | 6/7 | Awaiting merge | — |
-| 4. Backend og drift | 4/8 | 5/8 | In progress | telefon, tailnet |
-| 5. SocialPilot Android | 2/8 | 2/8 | In progress | telefon, keystore, arkivering |
-| **I alt** | **13/38 = 34,2 %** | **23/38 = 60,5 %** | | |
+| 1. Drive-sync og backup | 3/7 | 6/7 | Ejer-blokeret | rclone-OAuth (SYNC-02) |
+| 2. GitHub og integration | 4/8 | 7/8 | Ejer-blokeret | branch-beskyttelse (GIT-05) |
+| 3. Web-dashboard | 0/7 | 7/7 | Complete (10/12) | — |
+| 4. Backend og drift | 4/8 | 5/8 | Ejer-blokeret | telefon, tailnet |
+| 5. SocialPilot Android | 2/8 | 2/8 | Ejer-blokeret | telefon, keystore, arkivering |
+| **I alt** | **13/38 = 34,2 %** | **27/38 = 71,1 %** | | |
 
-Grundlag: ✅-rækker i `ROADMAP.md` pr. sektion (7 + 8 + 7 + 8 + 8 = 38). 0 af 5 faser er færdige.
+Grundlag: ✅-rækker i `ROADMAP.md` pr. sektion (nævner 7 + 8 + 7 + 8 + 8 = 38; tæller 6 + 7 + 7 + 5 + 2 = 27) → 27/38 = 71,1 %. 1 af 5 faser er færdig (Phase 3).
 
 ---
 *Sidst opdateret: 2026-12-10*
