@@ -13,3 +13,6 @@ android/local.properties
 *.jks
 .idea/
 .DS_Store
+
+# Tailwind-vaerktoej (CSS bygges til frontend/tailwind.css)
+node_modules/

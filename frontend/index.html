@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projektstyring</title>
-<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="tailwind.css">
 <style>[x-cloak]{display:none}.tick{font-variant-numeric:tabular-nums}</style>
 </head>
 <body class="h-full bg-slate-950 text-slate-100 antialiased">
@@ -27,8 +27,8 @@
 <div id="app" class="hidden min-h-full flex flex-col">
   <!-- Aktiv timer -->
   <header class="sticky top-0 z-10 bg-slate-900/90 backdrop-blur border-b border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4">
-      <span class="font-semibold">Projektstyring</span>
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <span class="font-semibold shrink-0">Projektstyring</span>
       <div id="timerBar" class="flex-1 flex items-center gap-3 text-sm text-slate-400">Ingen timer kører</div>
       <button id="logoutBtn" class="text-sm text-slate-400 hover:text-white">Log ud</button>
     </div>
@@ -37,7 +37,7 @@
   <main class="max-w-6xl mx-auto w-full px-4 py-6 grid gap-6 md:grid-cols-[260px_1fr]">
     <!-- Projekter -->
     <aside class="space-y-4">
-      <div class="grid grid-cols-3 md:grid-cols-1 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 gap-3">
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-3"><div class="text-xs text-slate-400">I dag</div><div id="statToday" class="text-lg font-semibold tick">0:00</div></div>
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-3"><div class="text-xs text-slate-400">Denne uge</div><div id="statWeek" class="text-lg font-semibold tick">0:00</div></div>
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-3"><div class="text-xs text-slate-400">Åbne opgaver</div><div id="statOpen" class="text-lg font-semibold">0</div></div>
@@ -54,21 +54,64 @@
     <section id="projectView" class="space-y-4">
       <div id="emptyState" class="text-slate-400 text-sm">Opret eller vælg et projekt til venstre.</div>
       <div id="projectDetail" class="hidden space-y-4">
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
           <span id="pdColor" class="w-3 h-3 rounded-full"></span>
-          <h2 id="pdName" class="text-xl font-semibold flex-1"></h2>
+          <h2 id="pdName" class="text-xl font-semibold flex-1 min-w-0 truncate"></h2>
           <button id="pdTimer" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-sm">▶ Start timer</button>
           <button id="pdArchive" class="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800">Arkivér</button>
         </div>
-        <form id="taskForm" class="flex gap-2">
-          <input id="taskTitle" required placeholder="Ny opgave…" class="flex-1 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm">
+        <form id="taskForm" class="flex flex-wrap gap-2">
+          <input id="taskTitle" required placeholder="Ny opgave…" class="flex-1 min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm">
           <input id="taskDue" type="date" class="rounded-lg bg-slate-800 border border-slate-700 px-2 text-sm">
           <button class="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-4 text-sm">Tilføj</button>
         </form>
         <div class="grid gap-4 lg:grid-cols-3" id="board"></div>
         <div>
-          <h3 class="text-sm font-medium text-slate-300 mb-2">Tidslog (7 dage)</h3>
+          <div class="flex flex-wrap items-center gap-3 mb-2">
+            <h3 class="text-sm font-medium text-slate-300 flex-1">Tidslog (7 dage)</h3>
+            <button id="logAdd" class="rounded-lg border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:bg-slate-800">+ Tilføj tid</button>
+          </div>
+          <form id="logForm" class="hidden mb-3 bg-slate-900 border border-slate-800 rounded-xl p-3 grid gap-2 sm:grid-cols-2">
+            <label class="text-xs text-slate-400">Start
+              <input id="logStart" type="datetime-local" required class="mt-1 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-1.5 text-sm">
+            </label>
+            <label class="text-xs text-slate-400">Slut
+              <input id="logStop" type="datetime-local" required class="mt-1 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-1.5 text-sm">
+            </label>
+            <label class="text-xs text-slate-400">Opgave
+              <select id="logTask" class="mt-1 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-1.5 text-sm">
+                <option value="">— ingen —</option>
+              </select>
+            </label>
+            <label class="text-xs text-slate-400">Note
+              <input id="logNote" class="mt-1 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-1.5 text-sm">
+            </label>
+            <p id="logError" class="hidden text-xs text-rose-400 sm:col-span-2"></p>
+            <div class="flex gap-2 sm:col-span-2">
+              <button class="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-sm">Gem</button>
+              <button type="button" id="logCancel" class="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800">Annullér</button>
+            </div>
+          </form>
           <ul id="logList" class="divide-y divide-slate-800 bg-slate-900 border border-slate-800 rounded-xl text-sm"></ul>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <h3 class="text-sm font-medium text-slate-300 flex-1">Rapporter · timer pr. projekt</h3>
+            <select id="reportPeriod" class="rounded-lg bg-slate-800 border border-slate-700 px-2 py-1.5 text-sm">
+              <option value="week">Pr. uge</option>
+              <option value="month">Pr. måned</option>
+            </select>
+            <button id="reportCsv" class="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800">Download CSV</button>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto">
+            <table class="w-full min-w-[28rem] text-sm">
+              <thead class="text-xs uppercase tracking-wide text-slate-400">
+                <tr><th class="text-left px-3 py-2">Periode</th><th class="text-left px-3 py-2">Projekt</th><th class="text-right px-3 py-2">Timer</th></tr>
+              </thead>
+              <tbody id="reportBody" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -141,6 +184,7 @@ async function selectProject(id) {
 }
 async function loadTasks() {
   const tasks = await api(`/api/projects/${state.current.id}/tasks`);
+  state.tasks = tasks;
   const cols = { todo: 'At gøre', doing: 'I gang', done: 'Færdig' };
   $('board').innerHTML = Object.entries(cols).map(([k, label]) => `
     <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
@@ -171,16 +215,74 @@ async function loadTasks() {
 async function loadLogs() {
   const logs = await api(`/api/timelogs?project_id=${state.current.id}`);
   $('logList').innerHTML = logs.map(l => `
-    <li class="flex items-center gap-3 px-3 py-2">
-      <span class="text-slate-400 w-32 shrink-0">${new Date(l.started_at).toLocaleString('da-DK', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
-      <span class="flex-1 truncate">${esc(l.task_title || '—')}</span>
+    <li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+      <span class="text-slate-400 w-28 shrink-0 sm:w-32">${new Date(l.started_at).toLocaleString('da-DK', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+      <span class="flex-1 min-w-0 truncate">${esc(l.task_title || '—')}</span>
       <span class="tick ${l.stopped_at ? '' : 'text-emerald-400'}">${fmtHM(l.seconds)}</span>
-      <button data-id="${l.id}" class="text-slate-500 hover:text-rose-400">✕</button>
+      <button data-act="edit" data-id="${l.id}" class="text-slate-500 hover:text-white">Ret</button>
+      <button data-act="del" data-id="${l.id}" class="text-slate-500 hover:text-rose-400">✕</button>
     </li>`).join('') || '<li class="px-3 py-2 text-slate-500">Ingen tid registreret endnu.</li>';
   $('logList').querySelectorAll('button').forEach(b => b.onclick = async () => {
+    const log = logs.find(l => l.id === +b.dataset.id);
+    if (b.dataset.act === 'edit') return openLogForm(log);
     if (confirm('Slet tidsregistreringen?')) { await api(`/api/timelogs/${b.dataset.id}`, { method: 'DELETE' }); refresh(); }
   });
 }
+
+// ---------- Tidslog: tilføj og ret ----------
+let editingLog = null;
+const pad2 = n => String(n).padStart(2, '0');
+const localValue = iso => { const d = new Date(iso);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+function openLogForm(log = null) {
+  editingLog = log;
+  const now = new Date();
+  $('logError').classList.add('hidden');
+  $('logStart').value = localValue(log ? log.started_at : new Date(now.getTime() - 30 * 60000).toISOString());
+  $('logStop').value = localValue(log ? (log.stopped_at || now.toISOString()) : now.toISOString());
+  $('logNote').value = log?.note || '';
+  $('logTask').innerHTML = '<option value="">— ingen —</option>' + (state.tasks || [])
+    .map(t => `<option value="${t.id}" ${log?.task_id === t.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('');
+  $('logForm').classList.remove('hidden');
+}
+function closeLogForm() { editingLog = null; $('logForm').classList.add('hidden'); }
+$('logAdd').onclick = () => openLogForm();
+$('logCancel').onclick = closeLogForm;
+$('logForm').onsubmit = async e => {
+  e.preventDefault();
+  const payload = {
+    task_id: $('logTask').value ? +$('logTask').value : null,
+    started_at: new Date($('logStart').value).toISOString(),
+    stopped_at: new Date($('logStop').value).toISOString(),
+    note: $('logNote').value,
+  };
+  try {
+    if (editingLog) await api(`/api/timelogs/${editingLog.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+    else await api('/api/timelogs', { method: 'POST', body: JSON.stringify({ ...payload, project_id: state.current.id }) });
+    closeLogForm(); refresh();
+  } catch (err) { $('logError').textContent = err.message; $('logError').classList.remove('hidden'); }
+};
+
+// ---------- Rapporter ----------
+async function loadReports() {
+  const period = $('reportPeriod').value;
+  const data = await api(`/api/reports/hours?period=${period}`);
+  $('reportBody').innerHTML = data.rows.map(r => `
+    <tr>
+      <td class="px-3 py-2 text-slate-400 tick">${esc(r.period)}</td>
+      <td class="px-3 py-2"><span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background:${esc(r.project_color)}"></span>${esc(r.project_name)}</td>
+      <td class="px-3 py-2 text-right tick">${r.hours.toFixed(2)}</td>
+    </tr>`).join('') || '<tr><td colspan="3" class="px-3 py-2 text-slate-500">Ingen tid registreret endnu.</td></tr>';
+}
+$('reportPeriod').onchange = loadReports;
+$('reportCsv').onclick = async () => {
+  const period = $('reportPeriod').value;
+  const res = await fetch(`/api/reports/hours.csv?period=${period}`, { headers: { Authorization: 'Bearer ' + state.token } });
+  if (!res.ok) return;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url; a.download = `projektstyring-timer-${period}.csv`; a.click(); URL.revokeObjectURL(url);
+};
 
 // ---------- Timer ----------
 async function startTimer(projectId, taskId = null) {
@@ -224,7 +326,7 @@ $('pdArchive').onclick = async () => {
 };
 
 async function refresh() {
-  await Promise.all([loadProjects(), loadStats(), loadActive()]);
+  await Promise.all([loadProjects(), loadStats(), loadActive(), loadReports()]);
   if (state.current) await Promise.all([loadTasks(), loadLogs()]);
 }
 async function start() {

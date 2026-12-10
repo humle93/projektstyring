@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.OffsetDateTime
 
 data class UiState(
@@ -22,13 +23,16 @@ data class UiState(
     val active: ActiveTimer? = null,
     val clockSkewMs: Long = 0,
     val summary: Summary? = null,
+    val queued: Int = 0,
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("socialpilot", Context.MODE_PRIVATE)
     private val api = ApiClient(prefs.getString("server", UiState().serverUrl)!!, prefs.getString("token", null))
+    private val queue = OfflineQueue(PrefsQueueStore(prefs))
+    private val sync = TimerSync(queue, api)
 
-    private val _state = MutableStateFlow(UiState(serverUrl = api.baseUrl, loggedIn = api.token != null))
+    private val _state = MutableStateFlow(UiState(serverUrl = api.baseUrl, loggedIn = api.token != null, queued = queue.size()))
     val state: StateFlow<UiState> = _state
 
     init { if (api.token != null) refresh() else checkSetup() }
@@ -59,11 +63,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun logout() = launchSafe {
-        api.logout(); prefs.edit().remove("token").apply()
+        api.logout()
+        TimerService.stop(getApplication())
+        // Køen hører til den konto, der var logget ind — den må ikke sendes videre til en anden.
+        queue.clear()
+        prefs.edit().remove("token").apply()
         _state.update { UiState(serverUrl = it.serverUrl) }
     }
 
-    fun refresh() = launchSafe { loadAll() }
+    fun refresh() = launchSafe { flushQueue(); loadAll() }
 
     private suspend fun loadAll() {
         val projects = api.projects()
@@ -74,6 +82,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             it.copy(projects = projects, selected = selected, tasks = tasks, active = active,
                 clockSkewMs = skew(serverTime), summary = api.summary())
         }
+        syncTimerNotification(active)
+    }
+
+    /** Sender køen, når serveren er inden for rækkevidde; ellers bliver den liggende. */
+    private suspend fun flushQueue() {
+        if (queue.size() > 0) runCatching { sync.flush() }
+        _state.update { it.copy(queued = queue.size()) }
+    }
+
+    /** Den vedvarende notifikation følger den aktive timer — også når appen ikke er åben. */
+    private fun syncTimerNotification(active: ActiveTimer?) = runCatching {
+        if (active != null) TimerService.start(getApplication(), active)
+        else TimerService.stop(getApplication())
     }
 
     fun select(p: Project) = launchSafe {
@@ -94,8 +115,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleTimer(projectId: Int, taskId: Int? = null) = launchSafe {
         val a = _state.value.active
-        if (a != null && a.projectId == projectId && taskId == null) api.stopTimer()
-        else { val (active, serverTime) = api.startTimer(projectId, taskId); _state.update { it.copy(active = active, clockSkewMs = skew(serverTime)) } }
+        val stopping = a != null && a.projectId == projectId && taskId == null
+        try {
+            if (stopping) api.stopTimer()
+            else {
+                val (active, serverTime) = api.startTimer(projectId, taskId)
+                _state.update { it.copy(active = active, clockSkewMs = skew(serverTime)) }
+            }
+        } catch (e: ApiException) {
+            throw e
+        } catch (e: IOException) {
+            // Uden forbindelse: gem handlingen med det tidspunkt, den blev udført, og send den senere.
+            val now = System.currentTimeMillis()
+            queue.enqueue(
+                if (stopping) QueuedAction.Stop(now)
+                else QueuedAction.Start(projectId, taskId, now)
+            )
+            _state.update { it.copy(queued = queue.size(), error = "Ingen forbindelse — handlingen er gemt og sendes senere") }
+            return@launchSafe
+        }
         loadAll()
     }
 

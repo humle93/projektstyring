@@ -1,0 +1,11 @@
+{
+  "name": "projektstyring-frontend",
+  "private": true,
+  "description": "Tailwind bygges lokalt, så dashboardet virker uden CDN",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i ./src/input.css -o ./tailwind.css"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}
